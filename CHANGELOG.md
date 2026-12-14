@@ -1,0 +1,22 @@
+# Changelog
+
+Format based on [Keep a Changelog](https://keepachangelog.com/); versions follow [SemVer](https://semver.org/).
+
+## [Unreleased]
+
+### Changed
+- Project renamed from *Salesforce API Workbench* to **OrgStack**; existing data and keychain secrets migrate automatically on first launch.
+
+## [0.1.0] - Initial public release (date to be set at release)
+
+### Added
+- Desktop UI (PySide6) with dark theme, multi-org connection manager, collections, environments and history.
+- OAuth: Authorization Code + PKCE, JWT Bearer, Client Credentials, Username-Password (legacy); secrets in the OS keychain, access tokens in memory only.
+- Request builder with `{{variables}}`, Salesforce Org Session auth, response viewer (pretty/raw/preview/headers/cookies).
+- SOQL editor, REST API explorer, Apex REST explorer, Composite/Batch/Tree, Bulk API 2.0, Tooling API, Anonymous Apex, Platform Events (CometD), Postman v2.1 import/export.
+- API-version picker, org comparison, org limits and API-usage indicator, metadata explorer, async job monitor, Apex & Flow viewer.
+- Install/launch/build scripts for macOS, Windows and Linux; PyInstaller spec; GitHub Actions for tests and packaging.
+
+### Known limitations
+- Verified with mocked transports only; not yet validated against a live org.
+- Builds are unsigned; Windows and Linux builds are untested.

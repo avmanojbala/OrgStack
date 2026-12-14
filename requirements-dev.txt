@@ -1,0 +1,4 @@
+# Development, test and packaging dependencies.
+-r requirements.txt
+pytest>=8,<10
+pyinstaller>=6,<7      # standalone builds (see scripts/build.sh, scripts/build.bat)

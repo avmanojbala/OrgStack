@@ -1,0 +1,68 @@
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Local data & config (may contain user data or secrets)
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+.env
+.env.*
+!.env.example
+*.local.json
+config.local.*
+settings.local.*
+
+# Secrets, tokens, keys, certificates
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.csr
+*.jks
+*.keystore
+id_rsa*
+client_secret*
+*.token
+access_token*
+refresh_token*
+
+# Logs
+*.log
+logs/
+
+# Build / distribution artifacts
+build/
+dist/
+*.spec.bak
+*.zip
+*.tar.gz
+*.dmg
+*.exe
+*.msi
+*.AppImage
+
+# IDE / OS
+.idea/
+.vscode/
+.cursor/
+*.swp
+.DS_Store
+Thumbs.db

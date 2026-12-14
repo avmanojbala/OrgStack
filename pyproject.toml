@@ -1,0 +1,38 @@
+[project]
+name = "orgstack"
+version = "0.1.0"
+description = "Local-first, Postman-style desktop API client for Salesforce developers (PySide6)."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+keywords = ["salesforce", "api", "rest", "soql", "oauth", "desktop", "pyside6"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Topic :: Software Development :: Testing",
+]
+dependencies = [
+    "PySide6>=6.7,<7",
+    "httpx>=0.27,<1",
+    "PyJWT[crypto]>=2.8,<3",
+    "keyring>=25,<26",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10", "pyinstaller>=6,<7"]
+
+[project.urls]
+Homepage = "https://github.com/YOUR_GITHUB_USERNAME/orgstack"
+Issues = "https://github.com/YOUR_GITHUB_USERNAME/orgstack/issues"
+
+# This is an application, not an importable library: run it with `python main.py`
+# (see README). The metadata above documents dependencies and supported versions.
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
