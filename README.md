@@ -54,7 +54,7 @@ Python 3.12+ · [PySide6](https://doc.qt.io/qtforpython-6/) (Qt 6) · [HTTPX](ht
 Clone first (all platforms):
 
 ```bash
-git clone https://github.com/YOUR_GITHUB_USERNAME/orgstack.git
+git clone https://github.com/avmanojbala/orgstack.git
 cd orgstack
 ```
 
