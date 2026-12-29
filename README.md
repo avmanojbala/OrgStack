@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/logo.svg" alt="OrgStack" width="420"></p>
+<p align="center"><img src="assets/logo.svg" alt="OrgStack" width="620" height="300"></p>
 
 # OrgStack
 
