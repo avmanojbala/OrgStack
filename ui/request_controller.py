@@ -32,11 +32,13 @@ class RequestController(QObject):
         parent=None,
         environments: EnvironmentService | None = None,
         history: HistoryService | None = None,
+        console=None,
     ) -> None:
         super().__init__(parent)
         self._orgs, self._auth = orgs, auth
         self._envs, self._history = environments, history
         self._client_factory = client_factory
+        self.console = console  # ConsoleLog or None
         self._running: dict = {}
         self._version_override: str | None = None
 
@@ -100,8 +102,9 @@ class RequestController(QObject):
         worker = RequestWorker(prepared, self._client_factory)
         org = self._orgs.get(org_id) if org_id is not None else None
         org_name = org.name if org else ""
-        worker.signals.succeeded.connect(lambda resp, t=tab, o=org_id, sp=spec, n=org_name: self._done(t, resp, o, sp, n))
-        worker.signals.failed.connect(lambda msg, t=tab, sp=spec, n=org_name: self._failed(t, msg, sp, n))
+        entry = self.console.start(prepared, org_name) if self.console else None
+        worker.signals.succeeded.connect(lambda resp, t=tab, o=org_id, sp=spec, n=org_name, en=entry: self._done(t, resp, o, sp, n, en))
+        worker.signals.failed.connect(lambda msg, t=tab, sp=spec, n=org_name, en=entry: self._failed(t, msg, sp, n, en))
         self._running[tab] = worker
         tab.set_busy(True)
         tab.response.show_error("Sending…")
@@ -136,9 +139,12 @@ class RequestController(QObject):
         org = self._orgs.get(org_id) if org_id is not None else None
         org_name = org.name if org else ""
         worker = RequestWorker(prepared, self._client_factory)
+        entry = self.console.start(prepared, org_name) if self.console else None
 
         def done(resp) -> None:
             self._running.pop(owner, None)
+            if self.console:
+                self.console.succeed(entry, resp)
             self._record(spec, org_name, status=resp.status_code, elapsed_ms=resp.elapsed_ms, size=resp.size)
             self._note_usage(resp, org_name)
             if resp.status_code == 401 and org_id is not None and self._auth.session_for(org_id):
@@ -150,6 +156,8 @@ class RequestController(QObject):
 
         def failed(message: str) -> None:
             self._running.pop(owner, None)
+            if self.console:
+                self.console.fail(entry, message)
             self._record(spec, org_name, error=message)
             try:
                 on_error(message)
@@ -194,8 +202,10 @@ class RequestController(QObject):
             except Exception:  # history must never break sending
                 log.exception("Could not record history")
 
-    def _done(self, tab: RequestTab, resp, org_id: int | None, spec=None, org_name: str = "") -> None:
+    def _done(self, tab: RequestTab, resp, org_id: int | None, spec=None, org_name: str = "", entry=None) -> None:
         self._release(tab)
+        if self.console:
+            self.console.succeed(entry, resp)
         if spec is not None:
             self._record(spec, org_name, status=resp.status_code, elapsed_ms=resp.elapsed_ms, size=resp.size)
         self._note_usage(resp, org_name)
@@ -209,8 +219,10 @@ class RequestController(QObject):
         if resp.status_code == 401 and org_id is not None and self._auth.session_for(org_id):
             self._auth.invalidate(org_id)  # token rejected: show "Not authenticated"; user reconnects
 
-    def _failed(self, tab: RequestTab, message: str, spec=None, org_name: str = "") -> None:
+    def _failed(self, tab: RequestTab, message: str, spec=None, org_name: str = "", entry=None) -> None:
         self._release(tab)
+        if self.console:
+            self.console.fail(entry, message)
         if spec is not None:
             self._record(spec, org_name, error=message)
         try:

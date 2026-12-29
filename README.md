@@ -30,6 +30,7 @@ Hovering a collection or folder shows quick **+** (add request) and trash (delet
 - **Request builder** – any HTTP method, params, headers, bodies (JSON/raw/XML/form/multipart), `{{variables}}`, environments, "Salesforce Org Session" auth.
 - **Response viewer** – pretty/raw/preview, search, copy/save, masked sensitive headers and cookies.
 - **Collections, environments, history**, and Postman v2.1 import/export. Single-click opens a saved request; hover a collection or folder for **+** (add a request) and a trash button (delete, with confirmation).
+- **Console** (bottom of the window, `Ctrl/Cmd+\``) – collapsible log of every request and response with headers and payload/body, newest first; **Copy** and **Clear**. Held in memory for the session only; authorization headers, cookies and tokens are masked.
 - **Command palette / search bar** (top of the window, `Ctrl/Cmd+K`) – type to search; `>` commands, `@` orgs, `/` saved requests, `#` history, `?` help.
 - **Appearance** (Settings) – *Colour mode* **Dark / Light / System** (System follows your OS and switches live); six colour themes; a **Custom** theme editor (background, top bars, accent, buttons, text) with automatic contrast protection, shareable theme codes, and font family/size.
 - **SOQL editor** (incl. Tooling API, `queryAll`, CSV export), **REST API explorer**, **Apex REST explorer**.

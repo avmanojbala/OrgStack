@@ -100,17 +100,34 @@ class MainWindow(QMainWindow):
         self._splitter.setSizes([layout_state.load_sidebar_width(310), 1050])
         self._splitter.splitterMoved.connect(lambda *_: layout_state.save_sidebar_width(self._splitter.sizes()[0]))
 
+        from ui.console_panel import ConsoleLog, ConsolePanel
+
+        self.console_log = ConsoleLog()
+        self.console = ConsolePanel(self.console_log)
+        self._console_height = 240
+        self._vsplit = QSplitter(Qt.Orientation.Vertical)
+        self._vsplit.addWidget(self._splitter)
+        self._vsplit.addWidget(self.console)
+        self._vsplit.setCollapsible(0, False)
+        self._vsplit.setCollapsible(1, False)
+        self._vsplit.setStretchFactor(0, 1)
+        self._vsplit.setStretchFactor(1, 0)
+        self._vsplit.setChildrenCollapsible(False)
+        self._vsplit.splitterMoved.connect(self._remember_console_height)
+        self.console.expanded_changed.connect(self._apply_console_state)
+
         central = QWidget()
         layout = QVBoxLayout(central)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
         layout.addWidget(self.topbar)
-        layout.addWidget(self._splitter, 1)
+        layout.addWidget(self._vsplit, 1)
         layout.addWidget(self.topbar.control_bar)
         self.setCentralWidget(central)
 
         self.requests = RequestController(
-            self.orgs, self.auth, http_client_factory, self, environments=self.environments, history=self.history
+            self.orgs, self.auth, http_client_factory, self, environments=self.environments, history=self.history,
+            console=self.console_log,
         )
         self.workspace.variable_names_provider = self.requests.variable_names
         self.workspace.send_requested.connect(self.requests.send)
@@ -148,6 +165,10 @@ class MainWindow(QMainWindow):
             self.commands.register(Command(f"tool.{key}", f"Open {label}", "Tools", None, lambda k=key: self.open_tool(k)))
         for key, label in SIDEBAR_SECTIONS:
             self.commands.register(Command(f"view.{key}", f"Show {label}", "View", None, lambda k=key: self._show_section(k)))
+        self.commands.register(Command("view.console", "Toggle Console", "View", None,
+                                       lambda: self.console.set_expanded(not self.console.is_expanded())))
+        self.commands.register(Command("console.clear", "Clear Console", "View", None, self.console_log.clear))
+        self._apply_console_state(self.console.is_expanded())
         self._build_version_picker()
         self.requests.api_usage.connect(self._show_usage)
         self.statusBar().addPermanentWidget(QLabel(f"v{APP_VERSION}"))
@@ -155,6 +176,24 @@ class MainWindow(QMainWindow):
         self._persist_session = _real_profile
         if _real_profile and restore_enabled(self._settings()):
             self._restore_session()
+
+    # -- console -------------------------------------------------------------
+    def _apply_console_state(self, expanded: bool) -> None:
+        total = max(self._vsplit.height(), 400)
+        if expanded:
+            h = min(self._console_height, total - 200)
+            self._vsplit.setSizes([total - h, h])
+            self.console.setMinimumHeight(self.console.collapsed_height() + 80)
+            self.console.setMaximumHeight(16777215)
+        else:
+            h = self.console.collapsed_height()
+            self.console.setMinimumHeight(h)
+            self.console.setMaximumHeight(h)
+            self._vsplit.setSizes([total - h, h])
+
+    def _remember_console_height(self, *_: object) -> None:
+        if self.console.is_expanded():
+            self._console_height = self._vsplit.sizes()[1]
 
     # -- API version picker --------------------------------------------------
     def _build_version_picker(self) -> None:
@@ -254,6 +293,12 @@ class MainWindow(QMainWindow):
         toggle.setShortcut(QKeySequence("Ctrl+B"))
         toggle.triggered.connect(lambda: self.sidebar.setVisible(not self.sidebar.isVisible()))
         view_menu.addAction(toggle)
+        toggle_console = QAction("Toggle Console", self)
+        toggle_console.setShortcut(QKeySequence("Ctrl+`"))
+        toggle_console.triggered.connect(lambda: self.console.set_expanded(not self.console.is_expanded()))
+        clear_console = QAction("Clear Console", self)
+        clear_console.triggered.connect(self.console_log.clear)
+        view_menu.addActions([toggle_console, clear_console])
         view_menu.addAction(send)
         view_menu.addSeparator()
         ws = self.workspace
