@@ -6,16 +6,19 @@
 
 ## Screenshots
 
-Screenshots are captured from the running app and live in [`docs/screenshots/`](docs/screenshots/). They have not been added yet.
+Rendered from the running app (no org connected, so panels are empty). Live-data screenshots will be added once the app is validated against a real org.
 
-| Area | Screenshot |
+| Dark (default) | Light |
 |---|---|
-| Main dashboard | _coming soon_ — `docs/screenshots/dashboard.png` |
-| Salesforce org connection | _coming soon_ — `docs/screenshots/org-connection.png` |
-| OAuth configuration | _coming soon_ — `docs/screenshots/oauth-config.png` |
-| API request builder | _coming soon_ — `docs/screenshots/request-builder.png` |
-| Response viewer | _coming soon_ — `docs/screenshots/response-viewer.png` |
-| SOQL editor | _coming soon_ — `docs/screenshots/soql-editor.png` |
+| ![Collections, dark theme](docs/screenshots/collections-dark.png) | ![Collections, light theme](docs/screenshots/collections-light.png) |
+
+| Tools panel (light) | Custom theme editor |
+|---|---|
+| ![Tools panel](docs/screenshots/tools-light.png) | ![Custom theme editor](docs/screenshots/custom-theme-editor.png) |
+
+Hovering a collection or folder shows quick **+** (add request) and trash (delete) buttons:
+
+![Collection hover actions](docs/screenshots/collection-hover-actions.png)
 
 ## Features
 
@@ -24,7 +27,9 @@ Screenshots are captured from the running app and live in [`docs/screenshots/`](
 - **Orgs & auth** – multiple orgs; OAuth *Authorization Code + PKCE*, *JWT Bearer*, *Client Credentials*, and legacy *Username-Password*. Secrets live in the OS keychain.
 - **Request builder** – any HTTP method, params, headers, bodies (JSON/raw/XML/form/multipart), `{{variables}}`, environments, "Salesforce Org Session" auth.
 - **Response viewer** – pretty/raw/preview, search, copy/save, masked sensitive headers and cookies.
-- **Collections, environments, history**, and Postman v2.1 import/export.
+- **Collections, environments, history**, and Postman v2.1 import/export. Single-click opens a saved request; hover a collection or folder for **+** (add a request) and a trash button (delete, with confirmation).
+- **Command palette / search bar** (top of the window, `Ctrl/Cmd+K`) – type to search; `>` commands, `@` orgs, `/` saved requests, `#` history, `?` help.
+- **Appearance** (Settings) – *Colour mode* **Dark / Light / System** (System follows your OS and switches live); six colour themes; a **Custom** theme editor (background, top bars, accent, buttons, text) with automatic contrast protection, shareable theme codes, and font family/size.
 - **SOQL editor** (incl. Tooling API, `queryAll`, CSV export), **REST API explorer**, **Apex REST explorer**.
 - **Composite / Batch / Tree / Collections**, **Bulk API 2.0** (ingest + query), **Tooling API**, **Anonymous Apex**, **Platform Events** (CometD subscribe + publish).
 - **Debugging toolkit** – org limits, API-usage indicator, object/field metadata explorer, async job monitor, Apex & Flow source viewer, API-version picker, two-org comparison.
@@ -36,7 +41,7 @@ Screenshots are captured from the running app and live in [`docs/screenshots/`](
 - Anonymous Apex does not return debug logs. No SOQL autocomplete.
 - Details and limits: [`docs/feature-notes.md`](docs/feature-notes.md).
 
-**Planned** (see [Roadmap](#roadmap)): signed/notarized builds, auto-update, live-org validation, UI screenshots/docs, SOQL autocomplete.
+**Planned** (see [Roadmap](#roadmap)): signed/notarized builds, auto-update, live-org validation, live-data screenshots, SOQL autocomplete.
 
 ## Technology stack
 
@@ -132,10 +137,10 @@ scripts\run.bat         # Windows
 
 ### Create your first connection
 
-1. Sidebar → **Connections** → **Add**. Enter a name, pick the environment (Production, Sandbox, Developer Edition or Custom Domain), the **login URL**, the **auth flow**, the **Consumer Key**, and for Authorization Code the **Callback URL** and scopes.
+1. Left rail → **Orgs** → **Add**. Enter a name, pick the environment (Production, Sandbox, Developer Edition or Custom Domain), the **login URL**, the **auth flow**, the **Consumer Key**, and for Authorization Code the **Callback URL** and scopes.
 2. Select the org → **Credentials…** → enter the secret / private key / password → save.
 3. Click **Connect**. For Authorization Code your browser opens; approve access. The org shows as connected.
-4. Optional: pick the **API version** in the status bar (default `v62.0`; the list comes from your org).
+4. Optional: pick the **API version** in the bar at the bottom of the window (default `v62.0`; the list comes from your org). The same bar holds the org and environment pickers.
 
 ### Your first API request
 
@@ -151,11 +156,11 @@ scripts\run.bat         # Windows
 
 ### SOQL
 
-Sidebar → **SF Tools** → **SOQL Editor** → `SELECT Id, Name FROM Account LIMIT 10` → **Run** (Ctrl/Cmd+Enter). Use *Tooling API* for Tooling objects, **Load More** for further pages, **Export CSV…** to save.
+Left rail → **Tools** → **SOQL Editor** → `SELECT Id, Name FROM Account LIMIT 10` → **Run** (Ctrl/Cmd+Enter). Use *Tooling API* for Tooling objects, **Load More** for further pages, **Export CSV…** to save.
 
 ### Apex REST endpoints
 
-Sidebar → **SF Tools** → **Apex REST Explorer**. Enter the path of your `@RestResource`, e.g. `MyService/v1/items?limit=5` (becomes `/services/apexrest/MyService/v1/items`), choose the method, add a JSON body if needed, **Send**. There is no class discovery; enter paths manually.
+Left rail → **Tools** → **Apex REST Explorer**. Enter the path of your `@RestResource`, e.g. `MyService/v1/items?limit=5` (becomes `/services/apexrest/MyService/v1/items`), choose the method, add a JSON body if needed, **Send**. There is no class discovery; enter paths manually.
 
 ## Troubleshooting
 
@@ -202,7 +207,7 @@ OrgStack was previously named *Salesforce API Workbench*. On first launch it cop
 ## Roadmap
 
 - Validate every flow and tool against live orgs and fix what is found.
-- Add real screenshots to this README.
+- Add screenshots with live org data.
 - Code-signed/notarized macOS and signed Windows builds; tested Linux build; published GitHub Releases.
 - SOQL autocomplete and column sorting; richer Flow viewing; gRPC Pub/Sub API.
 - Optional auto-update check.
