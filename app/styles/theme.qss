@@ -21,8 +21,12 @@ QToolTip {
 
 /* ---------- Top bar ---------- */
 #TopBar { background-color: #17181a; border-bottom: 1px solid #2b2d31; }
+#TopBar QLabel, #ControlBar QLabel { background: transparent; }
+#TitleBar { background-color: #17181a; border-bottom: 1px solid #2b2d31; }
+#SearchBar { background-color: #17181a; border-bottom: 1px solid #2b2d31; }
+#ControlBar { background-color: #17181a; border-top: 1px solid #2b2d31; }
+#ControlBar[prod="true"] { border-top: 2px solid @prod@; }
 #TopBar QLabel { background: transparent; }
-#TopBar[prod="true"] { border-bottom: 2px solid @prod@; }
 #OrgBadge { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 3px; color: #ffffff; background-color: #3c3f45; }
 #OrgBadge[orgType="Production"] { background-color: @prod@; }
 #OrgBadge[orgType="Sandbox"] { background-color: #238636; }
@@ -37,7 +41,7 @@ QToolTip {
 #SidebarRail { background-color: #17181a; border-right: 1px solid #2b2d31; }
 #SidebarRail QToolButton {
     background: transparent; border: none; border-left: 3px solid transparent;
-    padding: 12px 0; min-width: 46px; max-width: 46px;
+    padding: 8px 0 6px 0; min-width: 60px; max-width: 60px; font-size: 9px;
 }
 #SidebarRail QToolButton:hover { background-color: #232529; color: #ffffff; }
 #SidebarRail QToolButton:checked {
@@ -197,3 +201,11 @@ QTabBar::tab:focus { color: #ffffff; }
 QTabBar::tab:selected:hover { border-bottom: 2px solid #ff8a5c; }
 QTreeWidget::item:hover { background-color: #23252a; }
 QTreeWidget::item:selected { background-color: #2a3a52; color: #ffffff; }
+
+/* ---------- Top search / command bar ---------- */
+QLineEdit#TopSearch { background: #17181a; border: 1px solid #3c3f45; border-radius: 14px; padding: 4px 12px; }
+QLineEdit#TopSearch:focus { border: 1px solid #ff6c37; }
+QLineEdit#TopSearch[mode="command"] { border: 1px solid #ff6c37; color: #ff8a5c; font-family: Menlo, Consolas, monospace; }
+#TopSearchPopup { background: #2b2d31; border: 1px solid #3c3f45; border-radius: 8px; padding: 4px; outline: none; }
+#TopSearchPopup::item { padding: 6px 10px; border-radius: 4px; }
+#TopSearchPopup::item:selected { background: #ff6c37; color: white; }

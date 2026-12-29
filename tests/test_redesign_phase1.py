@@ -70,8 +70,8 @@ def test_main_window_shows_org_type_and_version_in_bar(qapp):
     win = _win(qapp)
     win.orgs.add(Org(name="Prod", org_type="Production"))
     assert win.topbar.property("prod") is True
-    assert win.version_combo.parent() is not None and win.topbar.isAncestorOf(win.version_combo)
-    assert win.topbar.isAncestorOf(win.topbar.details_button)
+    assert win.version_combo.parent() is not None and win.topbar.control_bar.isAncestorOf(win.version_combo)
+    assert win.topbar.control_bar.isAncestorOf(win.topbar.details_button)
 
 
 def test_tab_navigation_and_reopen(qapp):

@@ -167,7 +167,7 @@ class CollectionsPanel(QWidget):
         layout.addWidget(self.tree, 1)
 
         self.new_btn.clicked.connect(self._new_collection)
-        self.tree.itemDoubleClicked.connect(self._activated)
+        self.tree.itemClicked.connect(self._activated)
         self.tree.customContextMenuRequested.connect(self._menu)
         service.changed.connect(self.refresh)
         self.refresh()
@@ -218,6 +218,8 @@ class CollectionsPanel(QWidget):
     def _activated(self, node: QTreeWidgetItem) -> None:
         if node.data(0, _KIND) == REQUEST:
             self.open_requested.emit(node.data(0, _ID))
+        elif node.childCount():  # single click on a collection/folder expands or collapses it
+            node.setExpanded(not node.isExpanded())
 
     def _ask(self, title: str, label: str, text: str = "") -> str | None:
         value, ok = QInputDialog.getText(self, title, label, text=text)

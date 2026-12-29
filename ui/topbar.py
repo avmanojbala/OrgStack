@@ -7,12 +7,14 @@ from __future__ import annotations
 
 from PySide6.QtCore import Signal
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QComboBox, QFormLayout, QFrame, QHBoxLayout, QLabel, QToolButton, QWidget
+from PySide6.QtWidgets import QComboBox, QFormLayout, QFrame, QHBoxLayout, QLabel, QToolButton, QVBoxLayout, QWidget
 
 ADD_ORG = "__add_org__"
 MANAGE_ORGS = "__manage_orgs__"
 
 from app.config import APP_NAME
+from ui.top_search import TopSearch
+
 
 
 class TopBar(QWidget):
@@ -24,7 +26,6 @@ class TopBar(QWidget):
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         self.setObjectName("TopBar")
-        self.setFixedHeight(46)
         self.setProperty("prod", False)
         self._last_org_index = 0
 
@@ -50,11 +51,33 @@ class TopBar(QWidget):
         self.org_combo.activated.connect(self._on_org_activated)
         self.env_combo.activated.connect(lambda i: self.environment_selected.emit(self.env_combo.itemData(i)))
 
-        layout = QHBoxLayout(self)
+        self.setFixedHeight(68)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+
+        # Bar 1: app title
+        self.title_bar = self._row("TitleBar", 28)
+        tl = QHBoxLayout(self.title_bar)
+        tl.setContentsMargins(14, 0, 14, 0)
+        tl.addWidget(title)
+        tl.addStretch(1)
+
+        # Bar 2: command palette / search
+        self.search_bar = self._row("SearchBar", 40)
+        sl = QHBoxLayout(self.search_bar)
+        sl.setContentsMargins(14, 0, 14, 0)
+        sl.addStretch(1)
+        self.search = TopSearch()
+        sl.addWidget(self.search, 4)
+        sl.addStretch(1)
+
+        # Bottom bar: org, status, environment, API version, details
+        self.control_bar = self._row("ControlBar", 44)
+        self.control_bar.setProperty("prod", False)
+        layout = QHBoxLayout(self.control_bar)
         layout.setContentsMargins(14, 0, 14, 0)
         layout.setSpacing(8)
-        layout.addWidget(title)
-        layout.addSpacing(16)
         layout.addWidget(self._caption("Org"))
         layout.addWidget(self.org_combo)
         layout.addWidget(self.org_badge)
@@ -74,6 +97,9 @@ class TopBar(QWidget):
         self.details_button.setToolTip("Connection details and API usage")
         self.details_button.clicked.connect(self.show_details)
         layout.addWidget(self.details_button)
+        outer.addWidget(self.title_bar)
+        outer.addWidget(self.search_bar)
+        # control_bar is placed at the bottom of the window by MainWindow.
         self._build_details_popup()
 
     # -- connection details popover (never holds tokens or secrets) ----------------
@@ -102,9 +128,17 @@ class TopBar(QWidget):
 
     def show_details(self) -> None:
         self.details_popup.adjustSize()
-        pos = self.details_button.mapToGlobal(self.details_button.rect().bottomRight())
-        self.details_popup.move(pos.x() - self.details_popup.width(), pos.y() + 4)
+        pos = self.details_button.mapToGlobal(self.details_button.rect().topRight())
+        self.details_popup.move(pos.x() - self.details_popup.width(), pos.y() - self.details_popup.height() - 4)
         self.details_popup.show()
+
+    @staticmethod
+    def _row(name: str, height: int) -> QWidget:
+        row = QWidget()
+        row.setObjectName(name)
+        row.setFixedHeight(height)
+        row.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        return row
 
     @staticmethod
     def _caption(text: str) -> QLabel:
@@ -156,7 +190,8 @@ class TopBar(QWidget):
         self.org_badge.setText(f"{org_type}".upper() if org_type else "")
         self.org_badge.setProperty("orgType", org_type or "")
         self.org_badge.setVisible(bool(org_type))
-        for w in (self, self.org_badge):
+        self.control_bar.setProperty("prod", prod)
+        for w in (self, self.control_bar, self.org_badge):
             w.style().unpolish(w)
             w.style().polish(w)
 

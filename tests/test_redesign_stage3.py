@@ -39,3 +39,20 @@ def test_expand_collapse_and_badges(qapp):
     assert coll.isExpanded()
     assert coll.child(0).text(0).startswith("DELETE ")
     assert panel.tree.itemDelegate().__class__.__name__ == "_RequestDelegate"
+
+
+def test_single_click_opens_request_and_toggles_collection(qapp):
+    win = _win(qapp)
+    svc = win.collections
+    cid = svc.create_collection("C")
+    svc.save_request("r1", cid, RequestSpec(method="GET", url="https://x.test/1"))
+    panel = win.collections_panel
+    panel.refresh()
+    opened = []
+    panel.open_requested.connect(opened.append)
+    coll = panel.tree.topLevelItem(0)
+    was = coll.isExpanded()
+    panel.tree.itemClicked.emit(coll, 0)
+    assert coll.isExpanded() != was
+    panel.tree.itemClicked.emit(coll.child(0), 0)
+    assert len(opened) == 1

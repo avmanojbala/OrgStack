@@ -21,6 +21,10 @@ _HINTS = {
 }
 
 
+# Tiny captions under the rail icons (full names stay in the tooltips).
+_SHORT = {"environments": "Environ.", "connections": "Orgs", "tools": "Tools"}
+
+
 class SectionPanel(QWidget):
     """Placeholder panel for one sidebar section. Replaced per phase."""
 
@@ -69,7 +73,8 @@ class Sidebar(QWidget):
             if has_icon(key):
                 button.setIcon(activity_icon(key))
                 button.setIconSize(QSize(22, 22))
-                button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
+                button.setText(_SHORT.get(key, label))
+                button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
             else:
                 button.setText(label)
             rail_layout.addWidget(button)
@@ -96,7 +101,7 @@ class Sidebar(QWidget):
             badge.setObjectName("RailBadge")
             badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
             badge.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-            badge.move(26, 4)
+            badge.move(38, 4)
             self._badges[key] = badge
         badge.setText("99+" if count > 99 else str(count))
         badge.adjustSize()

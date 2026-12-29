@@ -58,7 +58,7 @@ class HistoryPanel(QWidget):
         layout.addLayout(row)
 
         self.search.textChanged.connect(lambda _: self.refresh())
-        self.list.itemDoubleClicked.connect(lambda it: self.open_requested.emit(it.data(_ID)))
+        self.list.itemClicked.connect(lambda it: self.open_requested.emit(it.data(_ID)))
         self.clear_btn.clicked.connect(self._clear)
         service.changed.connect(self.refresh)
         self.refresh()

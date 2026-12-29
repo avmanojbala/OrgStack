@@ -86,6 +86,7 @@ class MainWindow(QMainWindow):
 
         self.commands = CommandRegistry()
         self.topbar = TopBar()
+        self.topbar.search.set_provider_factory(self._palette_provider)
         self.sidebar = Sidebar()
         self.workspace = Workspace()
 
@@ -104,6 +105,7 @@ class MainWindow(QMainWindow):
         layout.setSpacing(0)
         layout.addWidget(self.topbar)
         layout.addWidget(self._splitter, 1)
+        layout.addWidget(self.topbar.control_bar)
         self.setCentralWidget(central)
 
         self.requests = RequestController(
@@ -458,15 +460,16 @@ class MainWindow(QMainWindow):
         tab.open_as_request.connect(lambda spec, name: self.workspace.open_request(spec, name))
         self.workspace.add_tool_tab(tab, title)
 
-    def open_palette(self) -> None:
+    def _palette_provider(self):
         from app.palette import PaletteProvider
-        from ui.command_palette import PaletteDialog
 
-        provider = PaletteProvider(
+        return PaletteProvider(
             self.commands, self.orgs, self.collections, self.history, self._open_saved, self._open_history
         )
-        self._palette = PaletteDialog(provider, self)
-        self._palette.exec()
+
+    def open_palette(self) -> None:
+        """Ctrl+K: jump to the top search bar in command mode."""
+        self.topbar.search.focus_commands()
 
     def _open_saved(self, item_id: int) -> None:
         item = self.collections.get(item_id)

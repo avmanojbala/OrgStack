@@ -37,7 +37,7 @@ Safeguards / limits: pretty-printing is skipped above 2 MB, colouring above 512 
 - **Environments** (sidebar → Environments, or the top-bar picker): named variable sets
   (Development, UAT, Production…). Use them as `{{name}}`. Built-ins (`instance_url`, `api_version`,
   `access_token`, `login_url`, `org_name`) always win and cannot be redefined.
-- **History** (sidebar → History): last 500 requests with status/time; double-click reopens in a tab.
+- **History** (sidebar → History): last 500 requests with status/time; click reopens in a tab.
 
 ### Secret handling
 - Variables marked **Secret** are stored in the OS keychain; SQLite keeps an empty value.
