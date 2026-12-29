@@ -20,6 +20,11 @@ def main() -> int:
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(APP_VERSION)
     app.setOrganizationName("OrgStack")
+    from PySide6.QtGui import QIcon
+
+    from app.config import BASE_DIR
+
+    app.setWindowIcon(QIcon(str(BASE_DIR / "assets" / "icon.png")))
 
     from PySide6.QtCore import QSettings
 

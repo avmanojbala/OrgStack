@@ -22,7 +22,7 @@ excludes = [
 a = Analysis(
     ["main.py"],
     pathex=["."],
-    datas=[("app/styles", "app/styles")],
+    datas=[("app/styles", "app/styles"), ("assets/icon.png", "assets")],
     hiddenimports=hidden,
     excludes=excludes,
 )
@@ -42,7 +42,7 @@ if sys.platform == "darwin":
     app = BUNDLE(
         coll,
         name=f"{APP_NAME}.app",
-        icon=None,
+        icon="assets/OrgStack.icns",
         bundle_identifier="com.orgstack.app",
         info_plist={"CFBundleShortVersionString": "0.1.0", "NSHighResolutionCapable": True},
     )

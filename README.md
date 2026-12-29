@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo.svg" alt="OrgStack" width="420"></p>
+
 # OrgStack
 
 **A collection of tools for Salesforce engineering.** OrgStack is a local-first, Postman-style desktop client for Salesforce developers and integration engineers. Connect to one or more orgs, authenticate with OAuth, and run REST, SOQL, Apex REST, Composite, Bulk and Tooling API calls from a single app. Your data and credentials stay on your machine.

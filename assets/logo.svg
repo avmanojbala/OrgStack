@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="220" viewBox="0 0 640 220">
+  <defs>
+    <linearGradient id="cloudGradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#22D3EE"/><stop offset="100%" stop-color="#2563EB"/></linearGradient>
+    <linearGradient id="topLayer" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#2563EB"/></linearGradient>
+    <linearGradient id="middleLayer" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2563EB"/><stop offset="100%" stop-color="#4338CA"/></linearGradient>
+    <linearGradient id="bottomLayer" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#A855F7"/><stop offset="100%" stop-color="#6D28D9"/></linearGradient>
+  </defs>
+  <rect width="640" height="220" rx="24" fill="#0B1220"/>
+  <path d="M 150 115 C 115 115 95 92 95 65 C 95 37 118 17 146 17 C 157 17 169 21 178 28 C 190 7 213 0 236 0 C 268 0 293 23 298 54 C 330 54 350 77 350 105 C 350 132 329 151 301 151 L 150 151 C 126 151 110 137 110 117" fill="none" stroke="url(#cloudGradient)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 145 119 L 222 81 Q 231 76 241 81 L 319 119 Q 329 124 319 130 L 241 170 Q 231 175 221 170 L 145 130 Q 135 124 145 119 Z" fill="url(#bottomLayer)"/>
+  <path d="M 145 94 L 222 56 Q 231 51 241 56 L 319 94 Q 329 99 319 105 L 241 145 Q 231 150 221 145 L 145 105 Q 135 99 145 94 Z" fill="url(#middleLayer)"/>
+  <path d="M 145 69 L 222 31 Q 231 26 241 31 L 319 69 Q 329 74 319 80 L 241 120 Q 231 125 221 120 L 145 80 Q 135 74 145 69 Z" fill="url(#topLayer)"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 204 68 L 188 79 L 204 90"/><path d="M 260 68 L 276 79 L 260 90"/><path d="M 244 61 L 220 98"/>
+  </g>
+  <text x="320" y="205" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="55" font-weight="700" letter-spacing="-2"><tspan fill="#FFFFFF">Org</tspan><tspan fill="#22B8F0">Stack</tspan></text>
+</svg>
