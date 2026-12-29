@@ -47,6 +47,10 @@ class RequestSpec:
     body_type: str = "none"
     body_text: str = ""
     form: list[tuple[bool, str, str]] = field(default_factory=list)
+    pre_request: str = ""   # declarative ``name = value`` lines (never executed as code)
+    tests: str = ""         # declarative assertions run against the response
+    timeout_s: str = ""     # "" = app default, else seconds (1-300)
+    follow_redirects: str = ""  # "" = default (follow), "yes" / "no"
 
 
 @dataclass
@@ -58,6 +62,8 @@ class PreparedRequest:
     content: bytes | None = None
     data: dict[str, str] | None = None
     files: dict[str, tuple[None, str]] | None = None
+    timeout: float | None = None
+    follow_redirects: bool | None = None
 
     def __repr__(self) -> str:
         return f"PreparedRequest({self.method} {urlparse(self.url).netloc}{urlparse(self.url).path})"
@@ -98,6 +104,11 @@ def _host_allowed(url: str, trusted_urls: list[str]) -> bool:
 def prepare(spec: RequestSpec, variables: Mapping[str, str], trusted_urls: list[str] | None = None) -> PreparedRequest:
     """Resolve variables and assemble the request. Raises ``RequestError`` on any problem."""
     missing: set[str] = set()
+    if spec.pre_request.strip():
+        from services.assertions import parse_pre_request
+
+        local = {k: resolve(v, variables, set()) for k, v in parse_pre_request(spec.pre_request).items()}
+        variables = {**variables, **local}  # request-scoped; never persisted, built-ins stay protected
     r = lambda s: resolve(s, variables, missing)  # noqa: E731
 
     url = r(spec.url.strip())
@@ -139,6 +150,16 @@ def prepare(spec: RequestSpec, variables: Mapping[str, str], trusted_urls: list[
         headers["Accept"] = "application/json, */*;q=0.5"
 
     prepared = PreparedRequest(spec.method.upper(), url, headers, params)
+    try:
+        t = float(spec.timeout_s) if spec.timeout_s.strip() else None
+    except ValueError:
+        raise RequestError("Timeout must be a number of seconds.") from None
+    if t is not None:
+        if not 1 <= t <= 300:
+            raise RequestError("Timeout must be between 1 and 300 seconds.")
+        prepared.timeout = t
+    if spec.follow_redirects in ("yes", "no"):
+        prepared.follow_redirects = spec.follow_redirects == "yes"
     if spec.body_type in ("JSON", "Raw", "XML") and body_text:
         if spec.body_type == "JSON":
             try:
@@ -154,6 +175,15 @@ def prepare(spec: RequestSpec, variables: Mapping[str, str], trusted_urls: list[
     elif spec.body_type == "Multipart Form":
         prepared.files = {k: (None, v) for k, v in form}
     return prepared
+
+
+def _overrides(req: PreparedRequest) -> dict:
+    extra: dict = {}
+    if req.timeout is not None:
+        extra["timeout"] = req.timeout
+    if req.follow_redirects is not None:
+        extra["follow_redirects"] = req.follow_redirects
+    return extra
 
 
 def default_client() -> httpx.Client:
@@ -175,7 +205,7 @@ def execute(
         with client_factory() as client:
             with client.stream(
                 req.method, req.url, headers=req.headers, params=req.params or None,
-                content=req.content, data=req.data, files=req.files,
+                content=req.content, data=req.data, files=req.files, **_overrides(req),
             ) as resp:
                 for chunk in resp.iter_bytes():
                     if cancel is not None and cancel.is_set():

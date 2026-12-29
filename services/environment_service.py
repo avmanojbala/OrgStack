@@ -99,6 +99,13 @@ class EnvironmentService(QObject):
         ).fetchall()
         return [r["name"] for r in rows]
 
+    def variable_names(self, env_id: int) -> list[str]:
+        """Variable names only; never touches the keychain (safe for autocomplete)."""
+        rows = self._db.conn.execute(
+            "SELECT name FROM env_vars WHERE env_id = ? ORDER BY name COLLATE NOCASE", (env_id,)
+        ).fetchall()
+        return [r["name"] for r in rows]
+
     def get_variables(self, env_id: int) -> list[EnvVar]:
         rows = self._db.conn.execute(
             "SELECT name, value, is_secret FROM env_vars WHERE env_id = ? ORDER BY name COLLATE NOCASE", (env_id,)

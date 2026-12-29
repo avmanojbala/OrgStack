@@ -1,8 +1,8 @@
-"""Left sidebar: icon-less nav rail + swappable section panel."""
+"""Left sidebar: icon activity bar + swappable section panel."""
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtWidgets import (
     QButtonGroup,
     QHBoxLayout,
@@ -14,14 +14,10 @@ from PySide6.QtWidgets import (
 )
 
 from app.config import SIDEBAR_SECTIONS
+from ui.icons import activity_icon, has_icon
 
 _HINTS = {
-    "collections": "Saved requests and folders will appear here.\n(Phase 6)",
-    "history": "Executed requests will be listed here.\n(Phase 6)",
-    "connections": "Salesforce orgs and their connection status.\n(Phases 2–3)",
-    "environments": "Variable sets such as Development, UAT and Production.\n(Phase 6)",
-    "tools": "REST API Explorer, SOQL Editor and Apex REST Explorer.\n(Phase 7)",
-    "settings": "Application settings such as API version and theme.",
+    "settings": "Application settings such as API version and theme will appear here.",
 }
 
 
@@ -52,6 +48,7 @@ class Sidebar(QWidget):
         super().__init__(parent)
         self._keys: list[str] = []
         self._buttons: dict[str, QToolButton] = {}
+        self._badges: dict[str, QLabel] = {}
         self._group = QButtonGroup(self)
         self._group.setExclusive(True)
 
@@ -66,14 +63,20 @@ class Sidebar(QWidget):
 
         for key, label in SIDEBAR_SECTIONS:
             button = QToolButton()
-            button.setText(label)
             button.setCheckable(True)
-            button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
+            button.setToolTip(label)
+            button.setAccessibleName(label)
+            if has_icon(key):
+                button.setIcon(activity_icon(key))
+                button.setIconSize(QSize(22, 22))
+                button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
+            else:
+                button.setText(label)
             rail_layout.addWidget(button)
             self._group.addButton(button)
             self._buttons[key] = button
             self._keys.append(key)
-            self._stack.addWidget(SectionPanel(label, _HINTS.get(key, "")))
+            self._stack.addWidget(SectionPanel(label, _HINTS.get(key, "Loading…")))
             button.clicked.connect(lambda _=False, k=key: self.select(k))
         rail_layout.addStretch(1)
 
@@ -84,6 +87,21 @@ class Sidebar(QWidget):
         layout.addWidget(self._stack, 1)
 
         self.select(self._keys[0])
+
+    def set_badge(self, key: str, count: int) -> None:
+        """Small count bubble on a rail button; 0 hides it."""
+        badge = self._badges.get(key)
+        if badge is None:
+            badge = QLabel(self._buttons[key])
+            badge.setObjectName("RailBadge")
+            badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            badge.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+            badge.move(26, 4)
+            self._badges[key] = badge
+        badge.setText("99+" if count > 99 else str(count))
+        badge.adjustSize()
+        badge.setVisible(count > 0)
+        self._buttons[key].setToolTip(f"{dict(SIDEBAR_SECTIONS)[key]} ({count})" if count else dict(SIDEBAR_SECTIONS)[key])
 
     def select(self, key: str) -> None:
         index = self._keys.index(key)

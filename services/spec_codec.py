@@ -43,6 +43,23 @@ def _scrub_json(node):
     return node
 
 
+def _secret_like(name: str) -> bool:
+    """Looser than ``is_secret_name``: free-form variable names such as ``my_api_token`` count too."""
+    n = name.strip().lower()
+    return is_secret_name(n) or any(w in n for w in ("token", "secret", "password", "passwd", "apikey", "api_key", "private_key"))
+
+
+def _scrub_pre(text: str) -> str:
+    """Blank literal values of secret-looking pre-request variables (variable references are kept)."""
+    out = []
+    for line in text.splitlines():
+        name, sep, value = line.partition("=")
+        if sep and _secret_like(name) and not _safe(value.strip()):
+            line = f"{name.rstrip()} ="
+        out.append(line)
+    return "\n".join(out)
+
+
 def sanitize(spec: RequestSpec) -> RequestSpec:
     """Return a copy of ``spec`` that is safe to persist."""
 
@@ -69,6 +86,10 @@ def sanitize(spec: RequestSpec) -> RequestSpec:
         body_type=spec.body_type,
         body_text=body,
         form=rows(spec.form),
+        pre_request=_scrub_pre(spec.pre_request),
+        tests=spec.tests,
+        timeout_s=spec.timeout_s,
+        follow_redirects=spec.follow_redirects,
     )
 
 

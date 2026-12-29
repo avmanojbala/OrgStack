@@ -121,8 +121,9 @@ def test_limits_tab_and_usage_monitor(win):
     assert tab.table.item(0, 0).text() == "DailyApiRequests" and tab.table.item(0, 4).text() == "96.0%"
     tab.filter.setText("storage")
     assert tab.table.rowCount() == 1
-    assert "14,400/15,000" in win.usage_label.text() and "Acme" in win.usage_label.text()
-    assert TOKEN not in win.usage_label.text()
+    usage = win.topbar.detail_values["API usage"].text()
+    assert "14,400 / 15,000" in usage and "Acme" in usage
+    assert TOKEN not in usage
 
 
 def test_limits_error_is_shown(win):

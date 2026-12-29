@@ -21,7 +21,11 @@ def main() -> int:
     app.setApplicationVersion(APP_VERSION)
     app.setOrganizationName("OrgStack")
 
-    load_theme(app)
+    from PySide6.QtCore import QSettings
+
+    from app.themes import THEME_KEY, normalise
+
+    load_theme(app, normalise(QSettings("OrgStack", "OrgStack").value(THEME_KEY, "")))
 
     window = MainWindow()
     window.show()

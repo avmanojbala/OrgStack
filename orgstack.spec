@@ -9,6 +9,7 @@ hidden = [
     "keyring.backends.SecretService",
     "keyring.backends.kwallet",
     "jwt.algorithms",
+    "PySide6.QtSvg",
 ]
 # Qt modules the app never uses; excluding them keeps the bundle much smaller.
 excludes = [

@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QRect, Qt, Signal
+from PySide6.QtGui import QColor, QFont, QPainter
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
@@ -15,6 +16,9 @@ from PySide6.QtWidgets import (
     QMenu,
     QMessageBox,
     QPushButton,
+    QStyle,
+    QStyledItemDelegate,
+    QToolButton,
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
@@ -25,7 +29,47 @@ from services.collection_service import COLLECTION, FOLDER, REQUEST, CollectionE
 
 _ID = Qt.ItemDataRole.UserRole
 _KIND = Qt.ItemDataRole.UserRole + 1
+_METHOD_COLORS = {"GET": "#3fb950", "POST": "#d29922", "PUT": "#58a6ff", "PATCH": "#a371f7", "DELETE": "#f85149"}
 _NEW = -1  # combo sentinel: create a new collection
+
+
+class _RequestDelegate(QStyledItemDelegate):
+    """Draws a coloured method badge before the request name; folders render normally."""
+
+    BADGE_W = 56
+
+    def paint(self, painter: QPainter, option, index) -> None:
+        if index.data(_KIND) != REQUEST:
+            super().paint(painter, option, index)
+            return
+        method, _, name = index.data(Qt.ItemDataRole.DisplayRole).partition(" ")
+        name = name.strip()
+        painter.save()
+        self.initStyleOption(option, index)  # keeps selection / hover background
+        opt = option
+        opt.text = ""
+        (opt.widget.style() if opt.widget else None).drawControl(QStyle.ControlElement.CE_ItemViewItem, opt, painter, opt.widget)
+        color = QColor(_METHOD_COLORS.get(method.upper(), "#8b949e"))
+        badge = QRect(opt.rect.left() + 4, opt.rect.center().y() - 8, self.BADGE_W, 16)
+        fill = QColor(color)
+        fill.setAlpha(45)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(fill)
+        painter.drawRoundedRect(badge, 3, 3)
+        font = QFont(opt.font)
+        font.setBold(True)
+        font.setPointSizeF(max(font.pointSizeF() - 2, 7))
+        painter.setFont(font)
+        painter.setPen(color)
+        painter.drawText(badge, Qt.AlignmentFlag.AlignCenter, method[:6].upper())
+        painter.setFont(opt.font)
+        selected = bool(opt.state & QStyle.StateFlag.State_Selected)
+        painter.setPen(opt.palette.highlightedText().color() if selected else opt.palette.text().color())
+        text_rect = opt.rect.adjusted(self.BADGE_W + 12, 0, -4, 0)
+        painter.drawText(text_rect, Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+                         painter.fontMetrics().elidedText(name, Qt.TextElideMode.ElideRight, text_rect.width()))
+        painter.restore()
 
 
 class SaveRequestDialog(QDialog):
@@ -91,18 +135,34 @@ class CollectionsPanel(QWidget):
         self.tree.setHeaderHidden(True)
         self.tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.tree.setEditTriggers(QTreeWidget.EditTrigger.NoEditTriggers)
+        self.search = QLineEdit()
+        self.search.setPlaceholderText("Filter requests…")
+        self.search.setClearButtonEnabled(True)
+        self.search.textChanged.connect(self._apply_filter)
         self.empty = QLabel("No collections yet. Create one, or save a request with Ctrl/Cmd+S.")
         self.empty.setObjectName("PanelHint")
         self.empty.setWordWrap(True)
+        self.tree.setItemDelegate(_RequestDelegate(self.tree))
         self.new_btn = QPushButton("New Collection")
+        self.expand_btn = QToolButton()
+        self.expand_btn.setText("⊞")
+        self.expand_btn.setToolTip("Expand all")
+        self.collapse_btn = QToolButton()
+        self.collapse_btn.setText("⊟")
+        self.collapse_btn.setToolTip("Collapse all")
+        self.expand_btn.clicked.connect(self.tree.expandAll)
+        self.collapse_btn.clicked.connect(self.tree.collapseAll)
         row = QHBoxLayout()
         row.addWidget(self.new_btn)
         row.addStretch(1)
+        row.addWidget(self.expand_btn)
+        row.addWidget(self.collapse_btn)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(14, 14, 14, 14)
         layout.setSpacing(10)
         layout.addWidget(title)
         layout.addLayout(row)
+        layout.addWidget(self.search)
         layout.addWidget(self.empty)
         layout.addWidget(self.tree, 1)
 
@@ -120,7 +180,7 @@ class CollectionsPanel(QWidget):
         items = self._service.items()
         nodes: dict[int, QTreeWidgetItem] = {}
         for it in items:  # parents may sort after children, so build nodes first
-            label = f"{it.method:<6} {it.name}" if it.kind == REQUEST else it.name
+            label = f"{it.method or 'GET'} {it.name}" if it.kind == REQUEST else it.name
             node = QTreeWidgetItem([label])
             node.setData(0, _ID, it.id)
             node.setData(0, _KIND, it.kind)
@@ -132,6 +192,23 @@ class CollectionsPanel(QWidget):
             if item_id in nodes:
                 nodes[item_id].setExpanded(True)
         self.empty.setVisible(not items)
+        self.search.setVisible(bool(items))
+        self._apply_filter()
+
+    def _apply_filter(self) -> None:
+        """Hide requests/folders that don't match the filter text."""
+        text = self.search.text().strip().lower()
+
+        def visit(node: QTreeWidgetItem) -> bool:
+            kids = [visit(node.child(i)) for i in range(node.childCount())]
+            match = not text or text in node.text(0).lower() or any(kids)
+            node.setHidden(not match)
+            if text and any(kids):
+                node.setExpanded(True)
+            return match
+
+        for i in range(self.tree.topLevelItemCount()):
+            visit(self.tree.topLevelItem(i))
 
     def _selected(self) -> tuple[int, str] | None:
         node = self.tree.currentItem()

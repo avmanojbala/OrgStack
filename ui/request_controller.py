@@ -52,6 +52,19 @@ class RequestController(QObject):
     def set_version_override(self, version: str | None) -> None:
         self._version_override = normalize_version(version) if version else None
 
+    def variable_names(self) -> set[str]:
+        """Names (never values) of variables that would resolve right now. Does not read the keychain."""
+        names: set[str] = set()
+        env_id = self._envs.active_id() if self._envs else None
+        if env_id is not None:
+            names.update(self._envs.variable_names(env_id))
+        org = self._orgs.active_org()
+        if org is not None:
+            names.update({"api_version", "login_url", "org_name"})
+            if self._auth.session_for(org.id):
+                names.update({"instance_url", "access_token"})
+        return names
+
     def variables(self, org_id: int | None = None, version: str | None = None) -> tuple[dict[str, str], list[str], int | None]:
         """Environment variables overlaid by an org's built-ins (built-ins win). UI thread only.
 
@@ -188,6 +201,9 @@ class RequestController(QObject):
         self._note_usage(resp, org_name)
         try:
             tab.response.show_response(resp)
+            if spec is not None and getattr(spec, "tests", "").strip():
+                from services.assertions import run_tests
+                tab.response.set_test_results(run_tests(spec.tests, resp))
         except RuntimeError:
             return
         if resp.status_code == 401 and org_id is not None and self._auth.session_for(org_id):

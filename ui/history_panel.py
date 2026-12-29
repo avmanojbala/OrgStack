@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QBrush, QColor
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -40,10 +41,13 @@ class HistoryPanel(QWidget):
         self.hint = QLabel("Double-click an entry to reopen it. Responses and secrets are not stored.")
         self.hint.setObjectName("PanelHint")
         self.hint.setWordWrap(True)
+        self.count_label = QLabel("")
+        self.count_label.setObjectName("PanelHint")
         self.clear_btn = QPushButton("Clear History")
         row = QHBoxLayout()
         row.addWidget(self.clear_btn)
         row.addStretch(1)
+        row.addWidget(self.count_label)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(14, 14, 14, 14)
         layout.setSpacing(10)
@@ -60,6 +64,14 @@ class HistoryPanel(QWidget):
         self.refresh()
 
     @staticmethod
+    def status_color(e: HistoryEntry) -> str:
+        if e.status is None or e.status >= 500:
+            return "#f85149"
+        if e.status >= 400:
+            return "#e5a50a"
+        return "#3fb950" if e.status < 400 else "#c9ccd1"
+
+    @staticmethod
     def _label(e: HistoryEntry) -> str:
         path = e.url.split("://", 1)[-1]
         result = str(e.status) if e.status is not None else "failed"
@@ -72,9 +84,12 @@ class HistoryPanel(QWidget):
 
     def refresh(self) -> None:
         self.list.clear()
-        for e in self._service.list(self.search.text()):
+        entries = self._service.list(self.search.text())
+        self.count_label.setText(f"{len(entries)} request{'s' if len(entries) != 1 else ''}" if entries else "")
+        for e in entries:
             item = QListWidgetItem(self._label(e))
             item.setData(_ID, e.id)
+            item.setForeground(QBrush(QColor(self.status_color(e))))
             item.setToolTip(f"{e.method} {e.url}\nOrg: {e.org_name or '—'}" + (f"\n{e.error}" if e.error else ""))
             self.list.addItem(item)
 

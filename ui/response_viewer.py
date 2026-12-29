@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QUrl
@@ -18,7 +19,10 @@ from PySide6.QtWidgets import (
     QPushButton,
     QScrollArea,
     QStackedWidget,
+    QTableWidget,
     QTableWidgetItem,
+    QTreeWidget,
+    QTreeWidgetItem,
     QTabWidget,
     QTextBrowser,
     QTextEdit,
@@ -54,6 +58,9 @@ def _ro_table(headers: list[str]) -> KeyValueTable:
     return t
 
 
+EMPTY_HINT = "Response will appear here\nEnter a URL, then press Send (Ctrl/Cmd+Enter)"
+
+
 class ResponseViewer(QWidget):
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
@@ -79,7 +86,7 @@ class ResponseViewer(QWidget):
 
         # -- body toolbar
         self.view_mode = QComboBox()
-        self.view_mode.addItems(["Pretty", "Raw", "Preview"])
+        self.view_mode.addItems(["Pretty", "Raw", "Preview", "Tree"])
         self.view_mode.setFixedWidth(100)
         self.wrap_check = QCheckBox("Wrap")
         self.wrap_check.setChecked(True)
@@ -118,7 +125,11 @@ class ResponseViewer(QWidget):
         self.notice.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.notice.setWordWrap(True)
         self.body_stack = QStackedWidget()
-        for w in (self.body_view, self.html_view, image_scroll, self.notice):
+        self.tree_view = QTreeWidget()
+        self.tree_view.setHeaderLabels(["Key", "Value"])
+        self.tree_view.setUniformRowHeights(True)
+        self.tree_view.itemExpanded.connect(self._expand_node)
+        for w in (self.body_view, self.html_view, image_scroll, self.notice, self.tree_view):
             self.body_stack.addWidget(w)
         self._image_scroll = image_scroll
         self.truncated_label = QLabel("")
@@ -136,14 +147,28 @@ class ResponseViewer(QWidget):
         self.headers_table.setColumnHidden(3, True)
         self.cookies_table = _ro_table(["", "Name", "Value", "Attributes"])
 
+        self.tests_table = QTableWidget(0, 3)
+        self.tests_table.setHorizontalHeaderLabels(["Result", "Assertion", "Detail"])
+        self.tests_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.tests_table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+        self.tests_table.verticalHeader().setVisible(False)
+        self.tests_table.horizontalHeader().setStretchLastSection(True)
+        self.tests_empty = QLabel("No tests defined.\nAdd assertions in the request's Tests tab, e.g.  status == 200")
+        self.tests_empty.setObjectName("PanelHint")
+        self.tests_empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.tests_stack = QStackedWidget()
+        self.tests_stack.addWidget(self.tests_empty)
+        self.tests_stack.addWidget(self.tests_table)
+
         self.tabs = QTabWidget()
         self.tabs.setObjectName("RequestTabs")
         self.tabs.setDocumentMode(True)
         self.tabs.addTab(body, "Body")
         self.tabs.addTab(self.headers_table, "Headers")
         self.tabs.addTab(self.cookies_table, "Cookies")
+        self.tabs.addTab(self.tests_stack, "Test Results")
 
-        self.placeholder = QLabel("Enter a URL and click Send to get a response.")
+        self.placeholder = QLabel(EMPTY_HINT)
         self.placeholder.setObjectName("ResponsePlaceholder")
         self.placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.placeholder.setWordWrap(True)
@@ -195,6 +220,7 @@ class ResponseViewer(QWidget):
         self.size_value.setText(_human_size(resp.size))
         self._fill_headers(resp)
         self._fill_cookies(resp)
+        self.set_test_results([])
         self.tabs.setTabText(1, f"Headers ({len(resp.headers)})")
         n = self.cookies_table.rowCount()
         self.tabs.setTabText(2, f"Cookies ({n})" if n else "Cookies")
@@ -203,6 +229,62 @@ class ResponseViewer(QWidget):
         self.view_mode.blockSignals(False)
         self._render_body()
         self._stack.setCurrentWidget(self.tabs)
+
+    def set_test_results(self, results) -> None:
+        t = self.tests_table
+        t.setRowCount(0)
+        for r in results:
+            row = t.rowCount()
+            t.insertRow(row)
+            mark = QTableWidgetItem("PASS" if r.passed else "FAIL")
+            mark.setForeground(QColor("#4caf84" if r.passed else "#e5604d"))
+            t.setItem(row, 0, mark)
+            t.setItem(row, 1, QTableWidgetItem(r.line))
+            t.setItem(row, 2, QTableWidgetItem(r.detail))
+        t.resizeColumnToContents(0)
+        t.setColumnWidth(1, 320)
+        self.tests_stack.setCurrentWidget(t if results else self.tests_empty)
+        passed = sum(1 for r in results if r.passed)
+        self.tabs.setTabText(3, f"Test Results ({passed}/{len(results)})" if results else "Test Results")
+
+    # -- JSON tree (children are built lazily, so huge bodies stay responsive) ----
+    def _tree_label(self, value) -> str:
+        if isinstance(value, dict):
+            return f"{{{len(value)}}}"
+        if isinstance(value, list):
+            return f"[{len(value)}]"
+        return json.dumps(value, ensure_ascii=False)
+
+    def _add_children(self, parent, value) -> None:
+        items = value.items() if isinstance(value, dict) else enumerate(value)
+        for k, v in items:
+            node = QTreeWidgetItem([str(k), self._tree_label(v)])
+            if isinstance(v, (dict, list)) and v:
+                node.setData(0, Qt.ItemDataRole.UserRole, v)
+                node.addChild(QTreeWidgetItem())  # placeholder so the expander shows
+            parent.addChild(node)
+
+    def _expand_node(self, item) -> None:
+        value = item.data(0, Qt.ItemDataRole.UserRole)
+        if value is None or item.childCount() != 1 or item.child(0).text(0):
+            return
+        item.takeChild(0)
+        self._add_children(item, value)
+
+    def _fill_tree(self, text: str) -> bool:
+        try:
+            data = json.loads(text)
+        except ValueError:
+            return False
+        tree = self.tree_view
+        tree.clear()
+        root = QTreeWidgetItem(["(root)", self._tree_label(data)])
+        tree.addTopLevelItem(root)
+        if isinstance(data, (dict, list)):
+            self._add_children(root, data)
+        root.setExpanded(True)
+        tree.resizeColumnToContents(0)
+        return True
 
     def body_text(self) -> str:
         return self._text
@@ -270,6 +352,13 @@ class ResponseViewer(QWidget):
             self._text = raw
             self.body_stack.setCurrentWidget(self.html_view)
             return
+        if mode == "Tree":
+            if kind == fmt.JSON and len(raw) <= DISPLAY_LIMIT and self._fill_tree(raw):
+                self._text = fmt.pretty(shown, kind)
+                self.body_stack.setCurrentWidget(self.tree_view)
+                return
+            self.truncated_label.setText("Tree view needs a valid JSON body; showing Pretty instead.")
+            mode = "Pretty"
         text = fmt.pretty(shown, kind) if mode in ("Pretty", "Preview") else shown
         self._text = text
         self.body_view.setPlainText(text)

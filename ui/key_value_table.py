@@ -13,8 +13,10 @@ class KeyValueTable(QTableWidget):
 
     changed = Signal()
 
-    def __init__(self, parent=None) -> None:
+    def __init__(self, parent=None, compact: bool = False, max_rows: int = 10) -> None:
         super().__init__(0, len(_COLUMNS), parent)
+        self._compact = compact
+        self._max_rows = max_rows
         self.setHorizontalHeaderLabels(_COLUMNS)
         self.verticalHeader().setVisible(False)
         self.setShowGrid(True)
@@ -46,6 +48,7 @@ class KeyValueTable(QTableWidget):
         self.blockSignals(True)
         self.setRowCount(0)
         self.blockSignals(False)
+        self._refit()
         for enabled, key, value in rows:
             self._add_row()
             r = self.rowCount() - 1
@@ -56,6 +59,22 @@ class KeyValueTable(QTableWidget):
             self.blockSignals(False)
         self._add_row()  # trailing blank row
         self.changed.emit()
+
+    # -- compact sizing ---------------------------------------------------
+    def _fitted_height(self) -> int:
+        rows = min(max(self.rowCount(), 1), self._max_rows)
+        return self.horizontalHeader().height() + rows * self.verticalHeader().defaultSectionSize() + 2 * self.frameWidth() + 2
+
+    def _refit(self) -> None:
+        if self._compact:
+            self.setMaximumHeight(self._fitted_height())
+            self.updateGeometry()
+
+    def sizeHint(self):  # noqa: N802 - Qt override
+        hint = super().sizeHint()
+        if self._compact:
+            hint.setHeight(self._fitted_height())
+        return hint
 
     # -- internals --------------------------------------------------------
     def _text(self, row: int, col: int) -> str:
@@ -73,6 +92,7 @@ class KeyValueTable(QTableWidget):
         for col in (1, 2, 3):
             self.setItem(row, col, QTableWidgetItem(""))
         self.blockSignals(False)
+        self._refit()
 
     def _on_item_changed(self, item: QTableWidgetItem) -> None:
         last = self.rowCount() - 1
