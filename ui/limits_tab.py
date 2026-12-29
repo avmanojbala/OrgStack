@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
 from services import limits
 from services.request_service import ResponseData
 from ui.tool_tabs import ToolTab
+from app.themes import fg
 
 REFRESH_MS = 30_000
 COLORS = {"warning": "#e5a50a", "critical": "#ff6b6b"}
@@ -60,7 +61,7 @@ class LimitsTab(ToolTab):
         self._start(limits.limits_spec(), self._on_response, self._error)
 
     def _error(self, message: str) -> None:
-        self.status.setStyleSheet("color: #ff6b6b;")
+        self.status.setStyleSheet(f"color: {fg('#ff6b6b')};")
         self.status.setText(message)
 
     def _on_response(self, resp: ResponseData) -> None:
@@ -85,6 +86,6 @@ class LimitsTab(ToolTab):
             for j, v in enumerate((x.name, f"{x.used:,}", f"{x.remaining:,}", f"{x.maximum:,}", f"{x.percent:.1f}%")):
                 item = QTableWidgetItem(v)
                 if x.level in COLORS:
-                    item.setForeground(QColor(COLORS[x.level]))
+                    item.setForeground(QColor(fg(COLORS[x.level])))
                 self.table.setItem(i, j, item)
         self.table.resizeColumnsToContents()

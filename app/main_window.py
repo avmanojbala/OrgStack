@@ -54,6 +54,7 @@ from ui.tools_panel import ToolsPanel
 from ui.topbar import TopBar
 from ui.request_controller import RequestController
 from ui.workspace import Workspace
+from app.themes import fg
 
 
 class MainWindow(QMainWindow):
@@ -176,7 +177,7 @@ class MainWindow(QMainWindow):
         pct = 100 * used / total
         self.topbar.set_usage(
             f"{used:,} / {total:,} ({pct:.0f}%) - {org_name}",
-            "color: #ff6b6b;" if pct >= 95 else "color: #e5a50a;" if pct >= 80 else "",
+            f"color: {fg('#ff6b6b')};" if pct >= 95 else f"color: {fg('#e5a50a')};" if pct >= 80 else "",
         )
 
     def _fill_versions(self, items: list[str]) -> None:

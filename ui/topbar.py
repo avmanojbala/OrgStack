@@ -51,26 +51,21 @@ class TopBar(QWidget):
         self.org_combo.activated.connect(self._on_org_activated)
         self.env_combo.activated.connect(lambda i: self.environment_selected.emit(self.env_combo.itemData(i)))
 
-        self.setFixedHeight(68)
+        self.setFixedHeight(44)
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
 
-        # Bar 1: app title
-        self.title_bar = self._row("TitleBar", 28)
+        # Top bar: app title on the left, command palette / search centred.
+        self.title_bar = self._row("SearchBar", 44)
+        self.search_bar = self.title_bar
         tl = QHBoxLayout(self.title_bar)
         tl.setContentsMargins(14, 0, 14, 0)
-        tl.addWidget(title)
-        tl.addStretch(1)
-
-        # Bar 2: command palette / search
-        self.search_bar = self._row("SearchBar", 40)
-        sl = QHBoxLayout(self.search_bar)
-        sl.setContentsMargins(14, 0, 14, 0)
-        sl.addStretch(1)
+        tl.addWidget(title, 1)
         self.search = TopSearch()
-        sl.addWidget(self.search, 4)
-        sl.addStretch(1)
+        tl.addWidget(self.search, 4)
+        tl.addStretch(1)
+        outer.addWidget(self.title_bar)
 
         # Bottom bar: org, status, environment, API version, details
         self.control_bar = self._row("ControlBar", 44)
@@ -97,8 +92,6 @@ class TopBar(QWidget):
         self.details_button.setToolTip("Connection details and API usage")
         self.details_button.clicked.connect(self.show_details)
         layout.addWidget(self.details_button)
-        outer.addWidget(self.title_bar)
-        outer.addWidget(self.search_bar)
         # control_bar is placed at the bottom of the window by MainWindow.
         self._build_details_popup()
 

@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 from database.models import Org
 from security import credential_store as cs
 from security.credential_store import CredentialStore, CredentialStoreError
+from app.themes import fg
 
 
 class CredentialsDialog(QDialog):
@@ -64,7 +65,7 @@ class CredentialsDialog(QDialog):
         note.setObjectName("PanelHint")
         note.setWordWrap(True)
         self.error = QLabel("")
-        self.error.setStyleSheet("color: #f85149;")
+        self.error.setStyleSheet(f"color: {fg('#f85149')};")
 
         clear = QPushButton("Clear all stored credentials")
         clear.clicked.connect(self._clear)

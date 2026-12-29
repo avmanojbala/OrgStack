@@ -15,6 +15,7 @@ from services import metadata
 from services import salesforce_api as sf
 from services.request_service import ResponseData
 from ui.tool_tabs import ToolTab
+from app.themes import fg
 
 FIELD_COLUMNS = ["API name", "Label", "Type", "Length", "Required", "Custom", "Updateable", "References"]
 
@@ -113,7 +114,7 @@ class MetadataTab(ToolTab):
         return "Metadata Explorer"
 
     def _error(self, message: str) -> None:
-        self.status.setStyleSheet("color: #ff6b6b;")
+        self.status.setStyleSheet(f"color: {fg('#ff6b6b')};")
         self.status.setText(message)
 
     # -- objects ---------------------------------------------------------------------

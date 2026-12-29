@@ -13,6 +13,7 @@ from services import devtools
 from services import salesforce_api as sf
 from services.request_service import ResponseData
 from ui.tool_tabs import ToolTab
+from app.themes import fg
 
 POLL_MS = 15_000
 
@@ -98,7 +99,7 @@ class JobsTab(ToolTab):
         text = f"{len(self._apex_rows)} Apex jobs · {len(self._bulk_rows)} bulk jobs · {active} active"
         if self._errors:
             text += " · " + " | ".join(f"{k}: {v}" for k, v in self._errors.items())
-            self.status.setStyleSheet("color: #ff6b6b;")
+            self.status.setStyleSheet(f"color: {fg('#ff6b6b')};")
         self.status.setText(text)
 
     def _on_apex(self, resp: ResponseData) -> None:
@@ -135,6 +136,6 @@ class JobsTab(ToolTab):
                 for j, v in enumerate(r):
                     item = QTableWidgetItem(v)
                     if color:
-                        item.setForeground(QColor(color))
+                        item.setForeground(QColor(fg(color)))
                     table.setItem(i, j, item)
             table.resizeColumnsToContents()

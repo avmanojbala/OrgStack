@@ -15,6 +15,7 @@ from services import devtools
 from services import salesforce_api as sf
 from services.request_service import ResponseData
 from ui.tool_tabs import ToolTab, _mono
+from app.themes import fg
 
 
 class CodeTab(ToolTab):
@@ -80,7 +81,7 @@ class CodeTab(ToolTab):
         return "Apex & Flow Viewer"
 
     def _error(self, message: str) -> None:
-        self.status.setStyleSheet("color: #ff6b6b;")
+        self.status.setStyleSheet(f"color: {fg('#ff6b6b')};")
         self.status.setText(message)
 
     def _clear(self) -> None:

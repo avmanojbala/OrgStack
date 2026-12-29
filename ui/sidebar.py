@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.config import SIDEBAR_SECTIONS
+from app.themes import on_theme_change
 from ui.icons import activity_icon, has_icon
 
 _HINTS = {
@@ -92,6 +93,13 @@ class Sidebar(QWidget):
         layout.addWidget(self._stack, 1)
 
         self.select(self._keys[0])
+        on_theme_change(self._refresh_icons)
+
+    def _refresh_icons(self) -> None:
+        """Re-draw the rail icons after a Light/Dark or theme change."""
+        for key, button in self._buttons.items():
+            if has_icon(key):
+                button.setIcon(activity_icon(key))
 
     def set_badge(self, key: str, count: int) -> None:
         """Small count bubble on a rail button; 0 hides it."""

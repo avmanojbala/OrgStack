@@ -9,6 +9,7 @@ from services.request_service import RequestSpec
 from ui.icons import METHOD_COLORS, activity_icon, dot_icon
 from ui.request_tab import RequestTab
 from ui.tool_tabs import ToolTab
+from app.themes import fg
 
 
 class Workspace(QTabWidget):
@@ -51,7 +52,7 @@ class Workspace(QTabWidget):
         w = self.widget(index)
         if isinstance(w, RequestTab):
             color = METHOD_COLORS.get(w.method_combo.currentText().upper(), "#9a9ea6")
-            self.setTabIcon(index, dot_icon(color))
+            self.setTabIcon(index, dot_icon(fg(color)))
             tip = self.tabText(index) + (f"\n{self._env_label}" if self._env_label else "")
             self.setTabToolTip(index, tip)
         elif isinstance(w, ToolTab):

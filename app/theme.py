@@ -8,16 +8,31 @@ from PySide6.QtGui import QColor, QFont, QPalette
 from PySide6.QtWidgets import QApplication
 
 from app.config import STYLES_DIR, THEME_FILE
-from app.themes import DEFAULT_THEME, PRESETS, normalise, recolour
+from app.themes import (
+    DEFAULT_THEME, get_font, get_mode, normalise, notify_theme_changed, recolour, resolve, slots,
+)
 from app.tokens import apply_tokens
 
 log = logging.getLogger(__name__)
+_current = [DEFAULT_THEME]
+_watching = [False]
+
+
+def _watch_system(app: QApplication) -> None:
+    """In System mode, follow the OS when it switches between Light and Dark."""
+    if _watching[0]:
+        return
+    try:
+        app.styleHints().colorSchemeChanged.connect(lambda *_: get_mode() == "System" and load_theme(app, _current[0]))
+        _watching[0] = True
+    except AttributeError:  # Qt older than 6.5
+        pass
 
 
 def build_palette(name: str) -> QPalette:
-    """Explicit dark palette so the OS light/dark setting can never leak in
+    """Explicit palette (dark or light, never the OS one) so the OS light/dark setting can never leak in
     (e.g. light alternating table rows with light text)."""
-    c = [QColor(h) for h in PRESETS[normalise(name)]]
+    c = [QColor(h) for h in slots(name)]
     chrome, base, alt, _, raised, border, accent = c[0], c[1], c[3], c[3], c[4], c[5], c[6]
     text, muted = c[13], c[14]
     pal = QPalette()
@@ -38,10 +53,15 @@ def build_palette(name: str) -> QPalette:
 
 
 def load_theme(app: QApplication, name: str = DEFAULT_THEME) -> None:
+    _current[0] = normalise(name)
+    resolve(name)
     app.setStyle("Fusion")
     app.setPalette(build_palette(name))
+    family, size = get_font()
     font = QFont(app.font())
-    font.setPointSize(12)
+    if family:
+        font.setFamily(family)
+    font.setPointSize(size)
     app.setFont(font)
     try:
         qss = THEME_FILE.read_text(encoding="utf-8")
@@ -49,6 +69,8 @@ def load_theme(app: QApplication, name: str = DEFAULT_THEME) -> None:
         app.setStyleSheet(recolour(apply_tokens(qss.replace("@STYLES@", STYLES_DIR.as_posix())), normalise(name)))
     except OSError:
         log.exception("Could not load theme file %s", THEME_FILE)
+    notify_theme_changed()
+    _watch_system(app)
 
 
 def apply_theme(app: QApplication, name: str) -> None:

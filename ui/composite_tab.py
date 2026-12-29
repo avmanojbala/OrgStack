@@ -15,6 +15,7 @@ from services import composite
 from services.request_service import ResponseData
 from ui.response_viewer import ResponseViewer
 from ui.tool_tabs import ToolTab, _mono
+from app.themes import fg
 
 
 class CompositeTab(ToolTab):
@@ -117,7 +118,7 @@ class CompositeTab(ToolTab):
             for j, v in enumerate((r.ref, r.status, r.summary)):
                 it = QTableWidgetItem(v)
                 if j == 1:
-                    it.setForeground(QColor("#4caf50" if r.ok or r.status == "ok" else "#ef5350"))
+                    it.setForeground(QColor(fg("#4caf50" if r.ok or r.status == "ok" else "#ef5350")))
                 self.table.setItem(i, j, it)
         self.table.resizeColumnToContents(0)
         bad = sum(1 for r in rows if not (r.ok or r.status == "ok"))

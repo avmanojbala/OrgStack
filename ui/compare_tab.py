@@ -12,6 +12,7 @@ from services import salesforce_api as sf
 from services.request_service import RequestSpec, ResponseData
 from services.versions import normalize_version
 from ui.tool_tabs import ToolTab, _mono
+from app.themes import fg
 
 SIDES = ("a", "b")
 
@@ -190,7 +191,7 @@ class CompareTab(ToolTab):
         return f"{self.org_box[side].currentText()}" + (f" ({v})" if v else "")
 
     def _fail(self, message: str) -> None:
-        self.status.setStyleSheet("color: #ff6b6b;")
+        self.status.setStyleSheet(f"color: {fg('#ff6b6b')};")
         self.status.setText(message)
 
     def _finish(self) -> None:

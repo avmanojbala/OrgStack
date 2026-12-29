@@ -34,6 +34,7 @@ from services import response_format as fmt
 from services.request_service import ResponseData
 from ui.highlighter import BodyHighlighter
 from ui.key_value_table import KeyValueTable
+from app.themes import fg, is_light
 
 DISPLAY_LIMIT = 5 * 1024 * 1024
 
@@ -215,7 +216,7 @@ class ResponseViewer(QWidget):
         self._last = resp
         self._kind = fmt.detect_kind(resp)
         self.status_value.setText(f"{resp.status_code} {resp.reason}".strip())
-        self.status_value.setStyleSheet(f"color: {_status_color(resp.status_code)};")
+        self.status_value.setStyleSheet(f"color: {fg(_status_color(resp.status_code))};")
         self.time_value.setText(f"{resp.elapsed_ms:.0f} ms")
         self.size_value.setText(_human_size(resp.size))
         self._fill_headers(resp)
@@ -237,7 +238,7 @@ class ResponseViewer(QWidget):
             row = t.rowCount()
             t.insertRow(row)
             mark = QTableWidgetItem("PASS" if r.passed else "FAIL")
-            mark.setForeground(QColor("#4caf84" if r.passed else "#e5604d"))
+            mark.setForeground(QColor(fg("#4caf84" if r.passed else "#e5604d")))
             t.setItem(row, 0, mark)
             t.setItem(row, 1, QTableWidgetItem(r.line))
             t.setItem(row, 2, QTableWidgetItem(r.detail))
@@ -393,7 +394,7 @@ class ResponseViewer(QWidget):
         # highlight all matches
         sels, doc = [], view.document()
         hl = QTextCharFormat()
-        hl.setBackground(QColor("#5b4a12"))
+        hl.setBackground(QColor("#ffe58f" if is_light() else "#5b4a12"))
         cur = doc.find(needle, 0)
         while not cur.isNull() and len(sels) < 500:
             s = QTextEdit.ExtraSelection()

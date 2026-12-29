@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 )
 
 from services.history_service import HistoryEntry, HistoryService
+from app.themes import fg
 
 _ID = Qt.ItemDataRole.UserRole
 
@@ -89,7 +90,7 @@ class HistoryPanel(QWidget):
         for e in entries:
             item = QListWidgetItem(self._label(e))
             item.setData(_ID, e.id)
-            item.setForeground(QBrush(QColor(self.status_color(e))))
+            item.setForeground(QBrush(QColor(fg(self.status_color(e)))))
             item.setToolTip(f"{e.method} {e.url}\nOrg: {e.org_name or '—'}" + (f"\n{e.error}" if e.error else ""))
             self.list.addItem(item)
 

@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QRect, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QPainter
+from PySide6.QtCore import QPoint, QRect, Qt, Signal
+from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
@@ -26,6 +26,8 @@ from PySide6.QtWidgets import (
 )
 
 from services.collection_service import COLLECTION, FOLDER, REQUEST, CollectionError, CollectionService
+from services.request_service import RequestSpec
+from app.themes import fg
 
 _ID = Qt.ItemDataRole.UserRole
 _KIND = Qt.ItemDataRole.UserRole + 1
@@ -33,14 +35,60 @@ _METHOD_COLORS = {"GET": "#3fb950", "POST": "#d29922", "PUT": "#58a6ff", "PATCH"
 _NEW = -1  # combo sentinel: create a new collection
 
 
+_BTN = 18  # hover action button size (px)
+
+
+def action_rects(rect: QRect, kind: str) -> dict[str, QRect]:
+    """Hover buttons on the right of a row: '+' (add request) for containers, trash for everything."""
+    top = rect.center().y() - _BTN // 2
+    trash = QRect(rect.right() - _BTN - 6, top, _BTN, _BTN)
+    out = {"delete": trash}
+    if kind in (COLLECTION, FOLDER):
+        out["add"] = QRect(trash.left() - _BTN - 2, top, _BTN, _BTN)
+    return out
+
+
+def _draw_actions(painter: QPainter, rect: QRect, kind: str, color: QColor, hover: QPoint | None) -> None:
+    painter.save()
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    for name, r in action_rects(rect, kind).items():
+        if hover is not None and r.contains(hover):
+            bg = QColor(color)
+            bg.setAlpha(50)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(bg)
+            painter.drawRoundedRect(r, 4, 4)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.setPen(QPen(color, 1.5, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+        c = r.center()
+        cx, cy = c.x() + 0.5, c.y() + 0.5
+        if name == "add":
+            painter.drawLine(int(cx - 4), int(cy), int(cx + 4), int(cy))
+            painter.drawLine(int(cx), int(cy - 4), int(cx), int(cy + 4))
+        else:  # trash can: lid, handle, body
+            painter.drawLine(int(cx - 5), int(cy - 3), int(cx + 5), int(cy - 3))
+            painter.drawLine(int(cx - 2), int(cy - 3), int(cx - 2), int(cy - 5))
+            painter.drawLine(int(cx + 2), int(cy - 3), int(cx + 2), int(cy - 5))
+            painter.drawLine(int(cx - 2), int(cy - 5), int(cx + 2), int(cy - 5))
+            painter.drawPolyline([QPoint(int(cx - 4), int(cy - 2)), QPoint(int(cx - 3), int(cy + 5)),
+                                  QPoint(int(cx + 3), int(cy + 5)), QPoint(int(cx + 4), int(cy - 2))])
+    painter.restore()
+
+
 class _RequestDelegate(QStyledItemDelegate):
-    """Draws a coloured method badge before the request name; folders render normally."""
+    """Draws a coloured method badge before the request name, plus hover action buttons."""
 
     BADGE_W = 56
 
     def paint(self, painter: QPainter, option, index) -> None:
-        if index.data(_KIND) != REQUEST:
+        kind = index.data(_KIND)
+        hovered = bool(option.state & QStyle.StateFlag.State_MouseOver)
+        if kind != REQUEST:
             super().paint(painter, option, index)
+            if hovered:
+                view = option.widget
+                pos = view.viewport().mapFromGlobal(view.cursor().pos()) if view else None
+                _draw_actions(painter, option.rect, kind, option.palette.text().color(), pos)
             return
         method, _, name = index.data(Qt.ItemDataRole.DisplayRole).partition(" ")
         name = name.strip()
@@ -49,7 +97,7 @@ class _RequestDelegate(QStyledItemDelegate):
         opt = option
         opt.text = ""
         (opt.widget.style() if opt.widget else None).drawControl(QStyle.ControlElement.CE_ItemViewItem, opt, painter, opt.widget)
-        color = QColor(_METHOD_COLORS.get(method.upper(), "#8b949e"))
+        color = QColor(fg(_METHOD_COLORS.get(method.upper(), "#8b949e")))
         badge = QRect(opt.rect.left() + 4, opt.rect.center().y() - 8, self.BADGE_W, 16)
         fill = QColor(color)
         fill.setAlpha(45)
@@ -66,10 +114,14 @@ class _RequestDelegate(QStyledItemDelegate):
         painter.setFont(opt.font)
         selected = bool(opt.state & QStyle.StateFlag.State_Selected)
         painter.setPen(opt.palette.highlightedText().color() if selected else opt.palette.text().color())
-        text_rect = opt.rect.adjusted(self.BADGE_W + 12, 0, -4, 0)
+        text_rect = opt.rect.adjusted(self.BADGE_W + 12, 0, -(_BTN + 12) if hovered else -4, 0)
         painter.drawText(text_rect, Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
                          painter.fontMetrics().elidedText(name, Qt.TextElideMode.ElideRight, text_rect.width()))
         painter.restore()
+        if hovered:
+            view = option.widget
+            pos = view.viewport().mapFromGlobal(view.cursor().pos()) if view else None
+            _draw_actions(painter, opt.rect, REQUEST, opt.palette.highlightedText().color() if selected else opt.palette.text().color(), pos)
 
 
 class SaveRequestDialog(QDialog):
@@ -121,6 +173,51 @@ def save_request_flow(service: CollectionService, spec, default_name: str, paren
         return None
 
 
+class _Tree(QTreeWidget):
+    """Tree whose rows show '+' / trash buttons on hover."""
+
+    add_clicked = Signal(int)
+    delete_clicked = Signal(int)
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setMouseTracking(True)
+        self.viewport().setMouseTracking(True)
+
+    def mouseMoveEvent(self, event) -> None:
+        super().mouseMoveEvent(event)
+        self.viewport().update()  # repaint so the hovered button highlights
+
+    def leaveEvent(self, event) -> None:
+        super().leaveEvent(event)
+        self.viewport().update()
+
+    def _hit(self, pos) -> tuple[str, int] | None:
+        node = self.itemAt(pos)
+        if node is None:
+            return None
+        kind = node.data(0, _KIND)
+        for name, rect in action_rects(self.visualItemRect(node), kind).items():
+            if rect.contains(pos):
+                return name, node.data(0, _ID)
+        return None
+
+    def mousePressEvent(self, event) -> None:
+        if event.button() == Qt.MouseButton.LeftButton and self._hit(event.position().toPoint()):
+            event.accept()  # don't select / expand when a button is pressed
+            return
+        super().mousePressEvent(event)
+
+    def mouseReleaseEvent(self, event) -> None:
+        if event.button() == Qt.MouseButton.LeftButton:
+            hit = self._hit(event.position().toPoint())
+            if hit:
+                event.accept()
+                (self.add_clicked if hit[0] == "add" else self.delete_clicked).emit(hit[1])
+                return
+        super().mouseReleaseEvent(event)
+
+
 class CollectionsPanel(QWidget):
     open_requested = Signal(int)  # saved request item id
     deleted = Signal(int)
@@ -130,7 +227,7 @@ class CollectionsPanel(QWidget):
         self._service = service
         title = QLabel("Collections")
         title.setObjectName("PanelTitle")
-        self.tree = QTreeWidget()
+        self.tree = _Tree()
         self.tree.setObjectName("CollectionTree")
         self.tree.setHeaderHidden(True)
         self.tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
@@ -168,6 +265,8 @@ class CollectionsPanel(QWidget):
 
         self.new_btn.clicked.connect(self._new_collection)
         self.tree.itemClicked.connect(self._activated)
+        self.tree.add_clicked.connect(self._add_request)
+        self.tree.delete_clicked.connect(self._delete_by_id)
         self.tree.customContextMenuRequested.connect(self._menu)
         service.changed.connect(self.refresh)
         self.refresh()
@@ -253,6 +352,32 @@ class CollectionsPanel(QWidget):
             menu.addSeparator()
             menu.addAction("Delete…", lambda: self._delete(item_id, kind, node.text(0)))
         menu.exec(self.tree.viewport().mapToGlobal(pos))
+
+    def _add_request(self, parent_id: int) -> None:
+        """'+' button: name a new empty request inside this collection/folder and open it."""
+        name = self._ask("New Request", "Request name", "New Request")
+        if name is None:
+            return
+        try:
+            new_id = self._service.save_request(name, parent_id, RequestSpec())
+        except CollectionError as exc:
+            QMessageBox.warning(self, "Collections", str(exc))
+            return
+        self.open_requested.emit(new_id)
+
+    def _delete_by_id(self, item_id: int) -> None:
+        node = self._find(item_id)
+        if node is not None:
+            self._delete(item_id, node.data(0, _KIND), node.text(0).split(None, 1)[-1] if node.data(0, _KIND) == REQUEST else node.text(0))
+
+    def _find(self, item_id: int) -> QTreeWidgetItem | None:
+        stack = [self.tree.topLevelItem(i) for i in range(self.tree.topLevelItemCount())]
+        while stack:
+            n = stack.pop()
+            if n.data(0, _ID) == item_id:
+                return n
+            stack.extend(n.child(i) for i in range(n.childCount()))
+        return None
 
     def _new_folder(self, parent_id: int) -> None:
         name = self._ask("New Folder", "Folder name")

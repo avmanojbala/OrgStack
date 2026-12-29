@@ -6,13 +6,18 @@ import re
 
 from PySide6.QtGui import QColor, QFont, QSyntaxHighlighter, QTextCharFormat, QTextDocument
 
+from app.themes import fg
 from services.response_format import JSON, XML
 
 
-def _fmt(color: str, bold: bool = False) -> QTextCharFormat:
+def _fmt(color: str, bold: bool = False) -> tuple[str, bool]:
+    return (color, bold)  # turned into a real format when drawn, so the colour follows Light/Dark
+
+
+def _realise(spec: tuple[str, bool]) -> QTextCharFormat:
     f = QTextCharFormat()
-    f.setForeground(QColor(color))
-    if bold:
+    f.setForeground(QColor(fg(spec[0], 3.5)))
+    if spec[1]:
         f.setFontWeight(QFont.Weight.Bold)
     return f
 
@@ -46,7 +51,7 @@ class BodyHighlighter(QSyntaxHighlighter):
     def highlightBlock(self, text: str) -> None:
         for pattern, fmt in self._rules:
             for m in pattern.finditer(text):
-                self.setFormat(m.start(), m.end() - m.start(), fmt)
+                self.setFormat(m.start(), m.end() - m.start(), _realise(fmt))
 
 
 _SOQL_KEYWORDS = (
@@ -72,4 +77,4 @@ class SoqlHighlighter(QSyntaxHighlighter):
     def highlightBlock(self, text: str) -> None:
         for pattern, fmt in _SOQL_RULES:
             for m in pattern.finditer(text):
-                self.setFormat(m.start(), m.end() - m.start(), fmt)
+                self.setFormat(m.start(), m.end() - m.start(), _realise(fmt))

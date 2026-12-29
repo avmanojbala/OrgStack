@@ -23,9 +23,13 @@ def main() -> int:
 
     from PySide6.QtCore import QSettings
 
-    from app.themes import THEME_KEY, normalise
+    from app.themes import THEME_KEY, load_custom, load_font, load_mode, normalise
 
-    load_theme(app, normalise(QSettings("OrgStack", "OrgStack").value(THEME_KEY, "")))
+    settings = QSettings("OrgStack", "OrgStack")
+    load_custom(settings)
+    load_font(settings)
+    load_mode(settings)
+    load_theme(app, normalise(settings.value(THEME_KEY, "")))
 
     window = MainWindow()
     window.show()

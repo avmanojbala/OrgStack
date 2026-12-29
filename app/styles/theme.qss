@@ -27,7 +27,7 @@ QToolTip {
 #ControlBar { background-color: #17181a; border-top: 1px solid #2b2d31; }
 #ControlBar[prod="true"] { border-top: 2px solid @prod@; }
 #TopBar QLabel { background: transparent; }
-#OrgBadge { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 3px; color: #ffffff; background-color: #3c3f45; }
+#OrgBadge { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 3px; color: white; background-color: #3c3f45; }
 #OrgBadge[orgType="Production"] { background-color: @prod@; }
 #OrgBadge[orgType="Sandbox"] { background-color: #238636; }
 #OrgBadge[orgType="Developer Edition"] { background-color: #1f6feb; }
@@ -81,7 +81,7 @@ QPushButton:hover { background-color: #383b41; }
 QPushButton:pressed { background-color: #2b2d31; }
 QPushButton#SendButton {
     background-color: #1f6feb; border: 1px solid #1f6feb;
-    color: #ffffff; font-weight: 600; padding: 6px 24px;
+    color: white; font-weight: 600; padding: 6px 24px;
 }
 QPushButton#SendButton:hover { background-color: #388bfd; }
 QPushButton#SendButton:disabled { background-color: #2f3237; color: #6b6f76; }

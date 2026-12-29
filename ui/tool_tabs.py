@@ -38,6 +38,7 @@ from services.request_service import RequestSpec, ResponseData
 from ui.highlighter import SoqlHighlighter
 from ui.key_value_table import KeyValueTable
 from ui.response_viewer import ResponseViewer
+from app.themes import fg
 
 
 def _mono(widget: QWidget) -> None:
@@ -210,7 +211,7 @@ class SoqlTab(ToolTab):
 
     def _error(self, message: str) -> None:
         self._set_busy(False)
-        self.status.setStyleSheet("color: #ff6b6b;")
+        self.status.setStyleSheet(f"color: {fg('#ff6b6b')};")
         self.status.setText(message)
 
     def _fill_table(self) -> None:

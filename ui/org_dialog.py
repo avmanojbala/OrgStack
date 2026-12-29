@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 
 from database.models import AUTH_FLOWS, ORG_TYPES, Org
 from services.org_service import OrgValidationError, validate_org
+from app.themes import fg
 
 # Which optional fields each flow needs (others are hidden).
 _FLOW_FIELDS = {
@@ -77,7 +78,7 @@ class OrgDialog(QDialog):
         note.setObjectName("PanelHint")
         note.setWordWrap(True)
         self.error = QLabel("")
-        self.error.setStyleSheet("color: #f85149;")
+        self.error.setStyleSheet(f"color: {fg('#f85149')};")
         self.error.setWordWrap(True)
 
         buttons = QDialogButtonBox(

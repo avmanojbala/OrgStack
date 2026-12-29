@@ -5,6 +5,7 @@ from __future__ import annotations
 from PySide6.QtCore import QByteArray, Qt
 from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
+from app.themes import is_light
 
 _PATHS = {
     "collections": '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
@@ -34,7 +35,7 @@ def _render(name: str, color: str, size: int) -> QPixmap:
 def activity_icon(name: str, size: int = 22) -> QIcon:
     """Grey when idle, white when hovered/selected."""
     icon = QIcon()
-    grey, white = "#9a9ea6", "#ffffff"
+    grey, white = ("#5b616b", "#0d1117") if is_light() else ("#9a9ea6", "#ffffff")
     icon.addPixmap(_render(name, grey, size), QIcon.Mode.Normal, QIcon.State.Off)
     icon.addPixmap(_render(name, white, size), QIcon.Mode.Normal, QIcon.State.On)
     icon.addPixmap(_render(name, white, size), QIcon.Mode.Active, QIcon.State.Off)
