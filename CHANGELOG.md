@@ -8,6 +8,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/); versions follow
 - Left-rail navigation with small captions, tabbed workspace, single top bar with a command palette (`Ctrl/Cmd+K`; `>` `@` `/` `#` `?` prefixes), and a bottom bar for org, environment and API version.
 - Settings: colour mode (Dark / Light / System), six colour themes, a custom theme editor with contrast protection and shareable theme codes, and font family/size.
 - Collections: single-click to open saved requests; hover **+** (add request) and trash (delete) buttons on collections and folders.
+- SOQL Query Builder: collapsible panel above the editor with a searchable object list ("N objects"), multi-select fields, filter chips (operators incl. LIKE / IN / IS NULL, AND/OR), Sort by, direction, nulls first/last and Max Records. Generates the SOQL into the editor; values are escaped and identifiers validated.
 - Console panel at the bottom of the window: collapsible log of every request and response (headers and payload/body), newest first, with Copy and Clear. Session-only; secrets are masked.
 
 ### Changed

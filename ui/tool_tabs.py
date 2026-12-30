@@ -37,6 +37,7 @@ from services import salesforce_api as sf
 from services.request_service import RequestSpec, ResponseData
 from ui.highlighter import SoqlHighlighter
 from ui.key_value_table import KeyValueTable
+from ui.query_builder import QueryBuilder
 from ui.response_viewer import ResponseViewer
 from app.themes import fg
 
@@ -101,6 +102,11 @@ class SoqlTab(ToolTab):
         for w in (self.more_button, self.export_button, self.request_button):
             bar.addWidget(w)
 
+        self.builder = QueryBuilder(controller, tooling=lambda: self.tooling.isChecked())
+        self.builder.query_changed.connect(self.editor.setPlainText)
+        self.builder.message.connect(self._builder_message)
+        self.tooling.toggled.connect(lambda _on: self.builder.reset_for_mode())
+
         self.table = QTableWidget(0, 0)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.setAlternatingRowColors(True)
@@ -119,6 +125,7 @@ class SoqlTab(ToolTab):
         split.setChildrenCollapsible(False)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(12, 12, 12, 8)
+        layout.addWidget(self.builder)
         layout.addLayout(bar)
         layout.addWidget(split, 1)
         layout.addWidget(self.status)
@@ -137,6 +144,10 @@ class SoqlTab(ToolTab):
             self.cancel()
         else:
             self.run()
+
+    def _builder_message(self, text: str) -> None:
+        self.status.setStyleSheet("")
+        self.status.setText(text)
 
     def _set_busy(self, busy: bool) -> None:
         self.run_button.setText("Cancel" if busy else "Run")

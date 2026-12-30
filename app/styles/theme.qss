@@ -216,3 +216,12 @@ QLineEdit#TopSearch[mode="command"] { border: 1px solid #ff6c37; color: #ff8a5c;
 #ConsoleToggle:hover { background-color: #2b2d31; }
 #ConsoleCount, #ConsoleEmpty { color: #8b949e; }
 QTreeWidget#ConsoleTree { background-color: #1e1f22; border: none; }
+
+/* SOQL query builder */
+#QueryBuilder #BuilderToggle { border: none; background: transparent; font-weight: 700; letter-spacing: 1px; color: #8b949e; padding: 2px 4px; }
+#QueryBuilder #BuilderToggle:hover { color: #e6e6e6; }
+#QueryBuilder #BuilderBadge { color: #4da3ff; border: 1px solid #3c3f45; border-radius: 4px; padding: 1px 6px; }
+#QueryBuilder #BuilderChip { background: #2b2d31; border: 1px solid #3c3f45; border-radius: 10px; padding: 2px 10px; }
+#QueryBuilder #BuilderAdd { color: #4da3ff; }
+#QueryBuilder QToolButton { border: none; background: transparent; color: #8b949e; }
+#BuilderPopup { background: #25272b; border: 1px solid #3c3f45; }

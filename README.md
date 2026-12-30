@@ -33,7 +33,7 @@ Hovering a collection or folder shows quick **+** (add request) and trash (delet
 - **Console** (bottom of the window, `Ctrl/Cmd+\``) – collapsible log of every request and response with headers and payload/body, newest first; **Copy** and **Clear**. Held in memory for the session only; authorization headers, cookies and tokens are masked.
 - **Command palette / search bar** (top of the window, `Ctrl/Cmd+K`) – type to search; `>` commands, `@` orgs, `/` saved requests, `#` history, `?` help.
 - **Appearance** (Settings) – *Colour mode* **Dark / Light / System** (System follows your OS and switches live); six colour themes; a **Custom** theme editor (background, top bars, accent, buttons, text) with automatic contrast protection, shareable theme codes, and font family/size.
-- **SOQL editor** (incl. Tooling API, `queryAll`, CSV export), **REST API explorer**, **Apex REST explorer**.
+- **SOQL editor** with a collapsible **Query Builder** (searchable object picker, multi-select fields, filters, sort/direction/nulls, max records; incl. Tooling API, `queryAll`, CSV export), **REST API explorer**, **Apex REST explorer**.
 - **Composite / Batch / Tree / Collections**, **Bulk API 2.0** (ingest + query), **Tooling API**, **Anonymous Apex**, **Platform Events** (CometD subscribe + publish).
 - **Debugging toolkit** – org limits, API-usage indicator, object/field metadata explorer, async job monitor, Apex & Flow source viewer, API-version picker, two-org comparison.
 
