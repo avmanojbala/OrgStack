@@ -9,7 +9,7 @@ from urllib.parse import urlparse
 from PySide6.QtCore import QObject, Signal
 
 from database.db import Database
-from database.models import Org
+from database.models import SESSION_ID_FLOW, Org
 
 _FIELDS = [f.name for f in dataclasses.fields(Org) if f.name != "id"]
 
@@ -24,9 +24,16 @@ def validate_org(org: Org) -> None:
     parsed = urlparse(org.login_url.strip())
     if parsed.scheme != "https" or not parsed.hostname:
         raise OrgValidationError("Login URL must be a valid https:// URL.")
-    if org.auth_flow == "JWT Bearer" and not org.username.strip():
+    if org.auth_flow == SESSION_ID_FLOW:
+        # For this flow the "login URL" is the org's own instance / My Domain URL.
+        if (parsed.hostname or "") in ("login.salesforce.com", "test.salesforce.com"):
+            raise OrgValidationError(
+                "For Session ID, enter your org's own URL (e.g. https://mydomain.my.salesforce.com), "
+                "not login/test.salesforce.com."
+            )
+    elif org.auth_flow == "JWT Bearer" and not org.username.strip():
         raise OrgValidationError("JWT Bearer requires a username.")
-    if org.auth_flow != "Authorization Code + PKCE" and not org.client_id.strip():
+    if org.auth_flow not in ("Authorization Code + PKCE", SESSION_ID_FLOW) and not org.client_id.strip():
         # PKCE can also be completed with a client id later; others cannot.
         raise OrgValidationError("Consumer Key (Client ID) is required for this flow.")
     if org.auth_flow == "Authorization Code + PKCE":

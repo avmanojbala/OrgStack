@@ -33,7 +33,7 @@ def test_methods_and_sections(qapp):
     win = MainWindow(Database(":memory:"), MemoryCredentialStore())
     tab = win.workspace.current_request()
     assert [tab.method_combo.itemText(i) for i in range(tab.method_combo.count())] == list(HTTP_METHODS)
-    assert len(SIDEBAR_SECTIONS) == 6
+    assert len(SIDEBAR_SECTIONS) == 7
 
 
 def test_tab_close_never_leaves_empty(qapp):

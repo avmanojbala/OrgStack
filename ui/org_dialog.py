@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from database.models import AUTH_FLOWS, ORG_TYPES, Org
+from database.models import AUTH_FLOWS, ORG_TYPES, SESSION_ID_FLOW, Org
 from services.org_service import OrgValidationError, validate_org
 from app.themes import fg
 
@@ -25,6 +25,7 @@ _FLOW_FIELDS = {
     "JWT Bearer": {"client_id", "username", "audience"},
     "Client Credentials": {"client_id", "scopes"},
     "Username-Password (legacy)": {"client_id", "username"},
+    SESSION_ID_FLOW: set(),
 }
 
 
@@ -102,12 +103,20 @@ class OrgDialog(QDialog):
     def _on_type_changed(self, org_type: str, initial: bool = False) -> None:
         url = ORG_TYPES.get(org_type, "")
         custom = org_type == "Custom Domain"
-        if not initial:
+        session = self.auth_flow.currentText() == SESSION_ID_FLOW
+        if not initial and not session:
             self.login_url.setText(url)
-        self.login_url.setReadOnly(not custom)
+        self.login_url.setReadOnly(not custom and not session)
 
     def _apply_flow_visibility(self, *_: object) -> None:
         wanted = _FLOW_FIELDS[self.auth_flow.currentText()]
+        session = self.auth_flow.currentText() == SESSION_ID_FLOW
+        label = self.form.labelForField(self.login_url)
+        if label is not None:
+            label.setText("Org URL" if session else "Login URL")
+        self.login_url.setReadOnly(not session and self.org_type.currentText() != "Custom Domain")
+        if session:
+            self.login_url.setPlaceholderText("https://mydomain.my.salesforce.com")
         for key, widget in self._fields.items():
             self.form.setRowVisible(widget, key in wanted)
 

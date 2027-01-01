@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import itertools
 import json
+import re
 from dataclasses import dataclass, field
 from datetime import datetime
 from urllib.parse import urlparse
@@ -49,6 +50,9 @@ def mask_headers(headers) -> list[tuple[str, str]]:
     return [(k, MASK if is_secret_header(k) or k.lower() == "set-cookie" else redact(v)) for k, v in items]
 
 
+_ZIP = re.compile(r"<ZipFile>[^<]*</ZipFile>")
+
+
 def _body_text(raw: str) -> str:
     text = redact(raw)
     if len(text) > MAX_BODY_CHARS:
@@ -70,7 +74,7 @@ def pretty(text: str) -> str:
 def request_entry(req: PreparedRequest, org: str = "") -> ConsoleEntry:
     parts: list[str] = []
     if req.content:
-        parts.append(req.content.decode("utf-8", errors="replace"))
+        parts.append(_ZIP.sub("<ZipFile>[deployment package omitted]</ZipFile>", req.content.decode("utf-8", errors="replace")))
     if req.data:
         parts.append("\n".join(f"{k}={v}" for k, v in req.data.items()))
     if req.files:

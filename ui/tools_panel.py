@@ -18,6 +18,7 @@ TOOLS = (
     ("compare", "Org Comparison"),
     ("limits", "Org Limits"),
     ("metadata", "Metadata Explorer"),
+    ("mdapi", "Metadata API"),
     ("jobs", "Async Jobs"),
     ("code", "Apex & Flow Viewer"),
 )
@@ -26,7 +27,7 @@ TOOLS = (
 # Display grouping; every key in TOOLS appears exactly once.
 GROUPS = (
     ("Query & Data", ("soql", "bulk", "composite")),
-    ("APIs", ("rest", "apex", "tooling")),
+    ("APIs", ("rest", "apex", "tooling", "mdapi")),
     ("Code & Debug", ("anonymous", "code", "jobs")),
     ("Org", ("limits", "metadata", "compare", "events")),
 )

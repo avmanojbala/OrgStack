@@ -175,3 +175,40 @@ def fetch_userinfo(client: httpx.Client, instance_url: str, access_token: str) -
     if resp.status_code != 200:
         raise AuthError(f"Token validation failed (HTTP {resp.status_code}).")
     return resp.json()
+
+
+def fetch_org_identity(client: httpx.Client, instance_url: str, session_id: str, api_version: str) -> dict:
+    """Validate a pasted session ID by running a trivial query; best-effort username lookup.
+
+    Returns ``{"organization_id": ..., "preferred_username": ...}``. Raises AuthError with a
+    message that never contains the session ID.
+    """
+    base = instance_url.rstrip("/")
+    headers = {"Authorization": f"Bearer {session_id}", "Accept": "application/json"}
+    try:
+        resp = client.get(
+            f"{base}/services/data/{api_version}/query",
+            params={"q": "SELECT Id FROM Organization LIMIT 1"},
+            headers=headers,
+        )
+    except httpx.HTTPError as exc:
+        raise AuthError(redact(f"Could not reach the org: {exc.__class__.__name__}")) from exc
+    if resp.status_code == 401:
+        raise AuthError("The session ID was rejected (expired or invalid, or for a different org URL).")
+    if resp.status_code == 403:
+        raise AuthError("This session ID is not allowed to use the API (e.g. a UI-only session).")
+    if resp.status_code != 200:
+        raise AuthError(f"Session validation failed (HTTP {resp.status_code}).")
+    try:
+        org_id = resp.json()["records"][0]["Id"]
+    except (ValueError, KeyError, IndexError, TypeError):
+        org_id = ""
+    username = ""
+    try:  # optional: not every session carries the identity scope
+        info = client.get(f"{base}{USERINFO_PATH}", headers=headers)
+        if info.status_code == 200:
+            data = info.json()
+            username = data.get("preferred_username", "") or data.get("email", "")
+    except (httpx.HTTPError, ValueError):
+        pass
+    return {"organization_id": org_id, "preferred_username": username}

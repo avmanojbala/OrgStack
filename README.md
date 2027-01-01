@@ -35,6 +35,8 @@ Hovering a collection or folder shows quick **+** (add request) and trash (delet
 - **Appearance** (Settings) – *Colour mode* **Dark / Light / System** (System follows your OS and switches live); six colour themes; a **Custom** theme editor (background, top bars, accent, buttons, text) with automatic contrast protection, shareable theme codes, and font family/size.
 - **SOQL editor** with a collapsible **Query Builder** (searchable object picker, multi-select fields, filters, sort/direction/nulls, max records; incl. Tooling API, `queryAll`, CSV export), **REST API explorer**, **Apex REST explorer**.
 - **Composite / Batch / Tree / Collections**, **Bulk API 2.0** (ingest + query), **Tooling API**, **Anonymous Apex**, **Platform Events** (CometD subscribe + publish).
+- **Metadata API** – uses the org you connected in OrgStack (its own OAuth session, no Salesforce CLI needed). Load the org's metadata types, list components, and retrieve them as XML over the SOAP Metadata API. Files land in `~/Documents/OrgStack/Metadata/<org>/<Type>-<timestamp>`; XML is listed first in an editor: change a file and **Save** (XML is checked for well-formedness first), then **Deploy…** the folder back to the selected org. Deploys are **validate-only by default**, always ask for confirmation naming the org (production is called out), roll back on error, and show component and test failures. You can also **Copy XML** and **Save as…**. The org must be connected with the `api` scope; the session token stays in memory, is never shown, and is redacted from the console.
+- **Chat** – a read-only assistant for the connected org. Bring your own Anthropic API key (saved in the OS keychain, never in SQLite). The model can only request read-only tools (SOQL, Tooling query, describe, list objects, limits, GET under `/services/data/`); OrgStack runs them with the org's session, so the org access token is never sent to the model. Results are capped and redacted. **Your messages and the org data the tools read are sent to Anthropic's API** – use a sandbox for sensitive orgs. Nothing is written to the org.
 - **Debugging toolkit** – org limits, API-usage indicator, object/field metadata explorer, async job monitor, Apex & Flow source viewer, API-version picker, two-org comparison.
 
 **Partially implemented / known gaps:**
@@ -122,6 +124,7 @@ Packaged downloads (no Python needed) are **planned for GitHub Releases** (`OrgS
 |---|---|---|
 | Authorization Code + PKCE (recommended) | Callback URL `http://localhost:8080/callback` (any free port); scopes `api`, `refresh_token` | Opens your browser. Client secret optional if the app doesn't require it. |
 | JWT Bearer | "Use digital signatures" + upload a certificate; pre-authorize the user | Paste the matching **private key** into the app. |
+| Session ID (paste) | None; use your org's own URL (My Domain) as the org URL | Paste a session ID / access token (e.g. from `sf org display --verbose`) when you click Connect. Kept in memory only, never saved, and discarded on disconnect, expiry or quit. Some UI-only sessions can't call the API. |
 | Client Credentials | Enable the flow and set a "Run As" user; use your **My Domain** login URL | Needs the consumer secret. |
 | Username-Password (legacy) | Flow enabled in org | Discouraged; may be disabled in your org. |
 

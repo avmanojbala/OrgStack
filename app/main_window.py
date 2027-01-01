@@ -47,6 +47,9 @@ from ui.events_tab import EventsTab
 from ui.code_tab import CodeTab
 from ui.jobs_tab import JobsTab
 from ui.limits_tab import LimitsTab
+from ui.chat_panel import ChatPanel, ChatSettings
+from ui.chat_tab import ChatTab
+from ui.mdapi_tab import MetadataApiTab
 from ui.metadata_tab import MetadataTab
 from ui.tool_tabs import EndpointTab, SoqlTab
 from ui.tooling_tab import AnonymousApexTab
@@ -78,6 +81,9 @@ class MainWindow(QMainWindow):
 
             migrate_credentials(default_db_path(), store)
         self.auth = AuthService(self.orgs, store, parent=self)
+        from PySide6.QtWidgets import QApplication as _App
+        if _App.instance() is not None:
+            _App.instance().aboutToQuit.connect(self.auth.wipe_all)  # belt and braces with closeEvent
         self.collections = CollectionService(self.db, self)
         self.environments = EnvironmentService(self.db, store, self)
         self.history = HistoryService(self.db, parent=self)
@@ -142,6 +148,11 @@ class MainWindow(QMainWindow):
         self.sidebar.set_panel("history", self.history_panel)
         self.sidebar.set_panel("environments", EnvironmentsPanel(self.environments))
         self.sidebar.set_panel("settings", SettingsPanel(self._settings(), persist=_real_profile))
+        self.chat_client_factory = None  # tests: a MockTransport client for the model API
+        self.chat = ChatSettings(store, self._settings() if _real_profile else None, self)
+        chat_panel = ChatPanel(self.chat)
+        chat_panel.open_requested.connect(lambda: self.open_tool("chat"))
+        self.sidebar.set_panel("chat", chat_panel)
         for sig in (self.history.changed, self.collections.changed):
             sig.connect(self._update_badges)
         self._update_badges()
@@ -497,6 +508,12 @@ class MainWindow(QMainWindow):
         elif kind == "metadata":
             tab = MetadataTab(self.requests)
             title = tab.tab_title()
+        elif kind == "mdapi":
+            tab = MetadataApiTab(self.requests)
+            title = tab.tab_title()
+        elif kind == "chat":
+            tab = ChatTab(self.requests, self.chat, client_factory=self.chat_client_factory)
+            title = tab.tab_title()
         elif kind == "compare":
             tab = CompareTab(self.requests)
             title = tab.tab_title()
@@ -611,5 +628,6 @@ class MainWindow(QMainWindow):
     def closeEvent(self, event) -> None:  # noqa: N802
         if getattr(self, "_persist_session", False):
             self._save_session()
+        self.auth.wipe_all()  # pasted session IDs and access tokens never outlive the app
         self.db.close()
         super().closeEvent(event)

@@ -398,3 +398,138 @@ def test_memory_store_roundtrip_and_delete_all():
     assert s.get(1, cs.CLIENT_SECRET) == "v" and s.get(2, cs.CLIENT_SECRET) is None
     cs.delete_all(s, 1)
     assert s.get(1, cs.CLIENT_SECRET) is None
+
+
+# -- Session ID (paste) flow -------------------------------------------------
+SID = "00D5g000001AbCd!AQEAQpastedsessionidvalue987654"
+
+
+def sid_org(orgs):
+    existing = [o for o in orgs.list_orgs() if o.name == "sid-org"]
+    if existing:
+        return existing[0]
+    return orgs.add(Org(name="sid-org", org_type="Custom Domain", login_url=INSTANCE,
+                        auth_flow="Session ID (paste)", client_id=""))
+
+
+def sid_handler(status=200):
+    seen = []
+
+    def handler(request):
+        seen.append(request)
+        if request.url.path.endswith("/query"):
+            if status != 200:
+                return httpx.Response(status, json=[{"errorCode": "X"}])
+            return httpx.Response(200, json={"records": [{"Id": "00D000000000009"}]})
+        if request.url.path.endswith("/userinfo"):
+            return httpx.Response(200, json={"preferred_username": "u@example.com"})
+        return httpx.Response(404)
+
+    return handler, seen
+
+
+def run_sid(env_, handler, text=SID):
+    orgs, store, _rec, _auth, _db = env_
+    auth = AuthService(orgs, store, lambda: httpx.Client(transport=httpx.MockTransport(handler)))
+    org = sid_org(orgs)
+    return orgs, store, auth, org, auth.create_job(org, text)
+
+
+def test_session_id_connects_in_memory_only(env):
+    handler, seen = sid_handler()
+    orgs, store, auth, org, job = run_sid(env, handler, "  Bearer " + SID + "  ")
+    session = auth.complete(job.run())
+    assert session.access_token == SID and session.instance_url == INSTANCE
+    got = orgs.get(org.id)
+    assert got.status == "connected" and got.org_id == "00D000000000009" and got.auth_username == "u@example.com"
+    assert seen[0].headers["authorization"] == f"Bearer {SID}"
+    assert SID not in repr(session) and SID not in repr(job)
+    assert job.session_id == ""  # the job drops it after use
+    # nothing persisted: no keychain entries, no secret in the org row
+    assert all(store.get(org.id, k) is None for k in (cs.CLIENT_SECRET, cs.PRIVATE_KEY, cs.PASSWORD, cs.REFRESH_TOKEN))
+    row = orgs._db.conn.execute("SELECT * FROM orgs WHERE id = ?", (org.id,)).fetchone()
+    assert SID not in " ".join(str(v) for v in tuple(row))
+
+
+@pytest.mark.parametrize("status,needle", [(401, "rejected"), (403, "not allowed")])
+def test_session_id_rejections_are_clear_and_leak_nothing(env, status, needle):
+    handler, _ = sid_handler(status)
+    *_, job = run_sid(env, handler)
+    with pytest.raises(AuthError) as exc:
+        job.run()
+    assert needle in str(exc.value) and SID not in str(exc.value)
+
+
+@pytest.mark.parametrize("bad", ["", "   ", "two words", "x" * 2000])
+def test_session_id_input_validation(env, bad):
+    handler, _ = sid_handler()
+    *_, job = run_sid(env, handler, bad)
+    with pytest.raises(AuthError):
+        job.run()
+
+
+def test_session_id_wiped_on_disconnect_invalidate_expiry_and_quit(env):
+    handler, seen = sid_handler()
+    orgs, store, auth, org, job = run_sid(env, handler)
+    session = auth.complete(job.run())
+    n = len(seen)
+    auth.disconnect(org)
+    assert auth.session_for(org.id) is None and session.access_token == ""
+    assert len(seen) == n  # no revoke call: a pasted session is the user's own
+
+    session = auth.complete(run_sid(env, handler)[4].run())
+    auth.invalidate(org.id)  # server said 401
+    assert auth.session_for(org.id) is None and session.access_token == ""
+
+    session = auth.complete(run_sid(env, handler)[4].run())
+    session.obtained_at -= auth_service.SESSION_TTL_S + 5
+    assert auth.session_for(org.id) is None and session.access_token == ""
+
+    session = auth.complete(run_sid(env, handler)[4].run())
+    auth.wipe_all()  # app quitting
+    assert session.access_token == "" and auth.session_for(org.id) is None
+    assert orgs.get(org.id).status == "not_authenticated"
+
+
+def test_session_id_org_validation(env):
+    orgs = env[0]
+    with pytest.raises(Exception):
+        orgs.add(Org(name="bad", login_url="https://login.salesforce.com", auth_flow="Session ID (paste)"))
+
+
+def test_session_id_ui_flow(env, qtbot=None):
+    import os
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtCore import QThreadPool
+    from PySide6.QtWidgets import QApplication
+    from ui import org_manager
+    from ui.org_dialog import OrgDialog
+
+    app = QApplication.instance() or QApplication([])
+    orgs, store, _rec, _auth, _db = env
+    handler, _ = sid_handler()
+    auth = AuthService(orgs, store, lambda: httpx.Client(transport=httpx.MockTransport(handler)))
+
+    dlg = OrgDialog()
+    dlg.name.setText("ui-sid")
+    dlg.org_type.setCurrentText("Custom Domain")
+    dlg.auth_flow.setCurrentText("Session ID (paste)")
+    dlg.login_url.setText(INSTANCE)
+    assert not dlg.login_url.isReadOnly()
+    dlg._on_save()
+    org = orgs.add(dlg.result_org())
+
+    class FakeDialog:
+        def __init__(self, *a, **k): pass
+        def exec(self): return 1
+        def take_session_id(self): return SID
+        def deleteLater(self): pass
+
+    org_manager.SessionIdDialog = FakeDialog
+    panel = org_manager.OrgManagerPanel(orgs, auth)
+    assert not panel.creds_btn.isEnabled()
+    panel.connect_btn.click()
+    QThreadPool.globalInstance().waitForDone(5000)
+    app.processEvents()
+    assert auth.session_for(org.id).access_token == SID
+    assert SID not in panel.details.text()

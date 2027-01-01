@@ -16,7 +16,9 @@ AUTH_FLOWS = (
     "JWT Bearer",
     "Client Credentials",
     "Username-Password (legacy)",
+    "Session ID (paste)",
 )
+SESSION_ID_FLOW = "Session ID (paste)"
 
 STATUS_NOT_AUTHENTICATED = "not_authenticated"
 STATUS_CONNECTED = "connected"

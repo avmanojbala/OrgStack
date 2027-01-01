@@ -26,6 +26,7 @@ SIDEBAR_SECTIONS = (
     ("environments", "Environments"),
     ("tools", "SF Tools"),
     ("settings", "Settings"),
+    ("chat", "Chat"),
 )
 
 BODY_TYPES = ("none", "JSON", "Raw", "XML", "Form URL Encoded", "Multipart Form")

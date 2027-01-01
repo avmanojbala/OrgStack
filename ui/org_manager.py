@@ -16,13 +16,14 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from database.models import STATUS_CONNECTED, Org
+from database.models import SESSION_ID_FLOW, STATUS_CONNECTED, Org
 from security.credential_store import CredentialStoreError
 from services.auth_service import AuthResult, AuthService
 from services.org_service import OrgService, OrgValidationError
 from ui.auth_worker import AuthWorker
 from ui.credentials_dialog import CredentialsDialog
 from ui.org_dialog import OrgDialog
+from ui.session_id_dialog import SessionIdDialog
 
 _ID_ROLE = Qt.ItemDataRole.UserRole
 
@@ -104,8 +105,10 @@ class OrgManagerPanel(QWidget):
         org = self._selected_org()
         has = org is not None
         busy = self._worker is not None
-        for b in (self.edit_btn, self.delete_btn, self.switch_btn, self.creds_btn):
+        for b in (self.edit_btn, self.delete_btn, self.switch_btn):
             b.setEnabled(has and not busy)
+        # A pasted session ID has no stored credentials, so the Credentials dialog does not apply.
+        self.creds_btn.setEnabled(has and not busy and org.auth_flow != SESSION_ID_FLOW)
         self.connect_btn.setEnabled(has)
         self.connect_btn.setText("Cancel" if busy else "Connect")
         self.disconnect_btn.setEnabled(has and not busy and org.status == STATUS_CONNECTED)
@@ -182,8 +185,17 @@ class OrgManagerPanel(QWidget):
         org = self._selected_org()
         if not org:
             return
+        session_id = ""
+        if org.auth_flow == SESSION_ID_FLOW:
+            dialog = SessionIdDialog(org.name, self)
+            accepted = dialog.exec()
+            session_id = dialog.take_session_id()
+            dialog.deleteLater()
+            if not accepted:
+                return
         try:
-            job = self._auth.create_job(org)
+            job = self._auth.create_job(org, session_id)
+            session_id = ""
         except CredentialStoreError as exc:
             QMessageBox.warning(self, "Keychain", str(exc))
             return

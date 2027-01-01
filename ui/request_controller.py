@@ -116,7 +116,7 @@ class RequestController(QObject):
         return self._client_factory
 
     def run_spec(self, owner, spec, on_success, on_error, content: bytes | None = None,
-                 org_id: int | None = None, version: str | None = None) -> bool:
+                 org_id: int | None = None, version: str | None = None, record: bool = True) -> bool:
         """Run ``spec`` for a tool tab (SOQL/REST/Apex). One request per ``owner`` at a time.
 
         ``content`` replaces the request body after variable resolution. ``org_id`` / ``version`` target a specific org
@@ -128,7 +128,9 @@ class RequestController(QObject):
         try:
             variables, trusted, org_id = self.variables(org_id, version)
             prepared = prepare(spec, variables, trusted)
-            if content is not None:  # data payload (e.g. bulk CSV): sent verbatim, never variable-expanded
+            if callable(content):  # built from the resolved variables (e.g. a SOAP header that needs the session)
+                prepared.content = content(variables)
+            elif content is not None:  # data payload (e.g. bulk CSV): sent verbatim, never variable-expanded
                 prepared.content = content
         except CredentialStoreError as exc:
             on_error(f"Could not read environment secrets: {exc}")
@@ -145,7 +147,8 @@ class RequestController(QObject):
             self._running.pop(owner, None)
             if self.console:
                 self.console.succeed(entry, resp)
-            self._record(spec, org_name, status=resp.status_code, elapsed_ms=resp.elapsed_ms, size=resp.size)
+            if record:
+                self._record(spec, org_name, status=resp.status_code, elapsed_ms=resp.elapsed_ms, size=resp.size)
             self._note_usage(resp, org_name)
             if resp.status_code == 401 and org_id is not None and self._auth.session_for(org_id):
                 self._auth.invalidate(org_id)
@@ -158,7 +161,8 @@ class RequestController(QObject):
             self._running.pop(owner, None)
             if self.console:
                 self.console.fail(entry, message)
-            self._record(spec, org_name, error=message)
+            if record:
+                self._record(spec, org_name, error=message)
             try:
                 on_error(message)
             except RuntimeError:

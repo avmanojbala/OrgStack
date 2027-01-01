@@ -16,13 +16,13 @@ import secrets
 import threading
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from urllib.parse import urlparse
 
 import httpx
 from PySide6.QtCore import QObject, Signal
 
-from database.models import STATUS_CONNECTED, STATUS_NOT_AUTHENTICATED, Org
+from database.models import SESSION_ID_FLOW, STATUS_CONNECTED, STATUS_NOT_AUTHENTICATED, Org
 from integrations import oauth
 from integrations.jwt_auth import build_assertion
 from integrations.oauth import AuthError, TokenSet
@@ -35,6 +35,20 @@ SESSION_TTL_S = 90 * 60
 HTTP_TIMEOUT_S = 30
 
 HttpFactory = Callable[[], httpx.Client]
+
+MAX_SESSION_ID_LEN = 1024
+
+
+def clean_session_id(raw: str) -> str:
+    """Normalise a pasted session ID (strip whitespace / 'Bearer ' prefix) or raise AuthError."""
+    text = (raw or "").strip()
+    if text.lower().startswith("bearer "):
+        text = text[7:].strip()
+    if not text:
+        raise AuthError("Paste a session ID first.")
+    if len(text) > MAX_SESSION_ID_LEN or any(ch.isspace() for ch in text):
+        raise AuthError("That does not look like a session ID (it must be a single token).")
+    return text
 
 
 def default_http_factory() -> httpx.Client:
@@ -71,11 +85,14 @@ class AuthJob:
     org: Org
     secrets: dict[str, str]
     http_factory: HttpFactory
+    session_id: str = field(default="", repr=False)  # pasted session ID: memory only, never persisted
 
     def run(
         self, open_url: Callable[[str], None] = lambda _u: None, cancel: threading.Event | None = None
     ) -> AuthResult:
         org = self.org
+        if org.auth_flow == SESSION_ID_FLOW:
+            return self._run_session_id()
         with self.http_factory() as client:
             tokens = self._obtain(client, org, open_url, cancel)
             if not tokens.instance_url:
@@ -86,6 +103,19 @@ class AuthJob:
             tokens=tokens,
             sf_org_id=info.get("organization_id", ""),
             username=info.get("preferred_username", "") or info.get("email", ""),
+        )
+
+    def _run_session_id(self) -> AuthResult:
+        org = self.org
+        token = clean_session_id(self.session_id)
+        with self.http_factory() as client:
+            info = oauth.fetch_org_identity(client, org.login_url, token, org.api_version)
+        self.session_id = ""  # the job must not keep the secret around
+        return AuthResult(
+            org_id=org.id,
+            tokens=TokenSet(access_token=token, instance_url=org.login_url.rstrip("/"), issued_at=time.time()),
+            sf_org_id=info.get("organization_id", ""),
+            username=info.get("preferred_username", ""),
         )
 
     def _obtain(self, client, org: Org, open_url, cancel) -> TokenSet:
@@ -160,10 +190,34 @@ class AuthService(QObject):
         return bool(self._store.get(org_id, kind))
 
     # -- session lifecycle (UI thread) ------------------------------------
-    def create_job(self, org: Org) -> AuthJob:
+    def create_job(self, org: Org, session_id: str = "") -> AuthJob:
+        if org.auth_flow == SESSION_ID_FLOW:
+            # Never touches the keychain: the pasted session ID lives only in this job and the Session.
+            return AuthJob(org=org, secrets={}, http_factory=self._http_factory, session_id=session_id)
         kinds = (cs.CLIENT_SECRET, cs.PRIVATE_KEY, cs.PASSWORD, cs.REFRESH_TOKEN)
         found = {k: v for k in kinds if (v := self._store.get(org.id, k))}
         return AuthJob(org=org, secrets=found, http_factory=self._http_factory)
+
+    def _drop(self, org_id: int) -> Session | None:
+        """Remove a session and blank its token so no reference keeps the secret alive."""
+        session = self._sessions.pop(org_id, None)
+        if session:
+            session.access_token = ""
+        return session
+
+    def _drop_keep_token(self, org_id: int) -> Session | None:
+        return self._sessions.pop(org_id, None)
+
+    def wipe_all(self) -> None:
+        """Discard every in-memory session (called on quit). Safe if the database is already closed."""
+        ids = list(self._sessions)
+        for org_id in ids:
+            self._drop(org_id)
+        for org_id in ids:
+            try:
+                self._orgs.set_connection(org_id, STATUS_NOT_AUTHENTICATED)
+            except Exception:  # noqa: BLE001 - quitting; the DB may be closed already
+                pass
 
     def complete(self, result: AuthResult) -> Session:
         if result.tokens.refresh_token:
@@ -182,7 +236,7 @@ class AuthService(QObject):
         return session
 
     def fail(self, org_id: int) -> None:
-        self._sessions.pop(org_id, None)
+        self._drop(org_id)
         self._orgs.set_connection(org_id, "error")
         self.session_changed.emit(org_id)
 
@@ -190,7 +244,7 @@ class AuthService(QObject):
         """Live session or None (never connected / expired → caller should re-authenticate)."""
         session = self._sessions.get(org_id)
         if session and session.expired():
-            self._sessions.pop(org_id)
+            self._drop(org_id)
             self._orgs.set_connection(org_id, STATUS_NOT_AUTHENTICATED)
             self.session_changed.emit(org_id)
             return None
@@ -198,15 +252,17 @@ class AuthService(QObject):
 
     def invalidate(self, org_id: int) -> None:
         """Drop a session the server rejected (401); the refresh token is kept for silent reconnect."""
-        if self._sessions.pop(org_id, None):
+        if self._drop(org_id):
             self._orgs.set_connection(org_id, STATUS_NOT_AUTHENTICATED)
             self.session_changed.emit(org_id)
 
     def disconnect(self, org: Org, forget_refresh_token: bool = True) -> None:
-        session = self._sessions.pop(org.id, None)
-        if session:
+        session = self._drop_keep_token(org.id)
+        if session and org.auth_flow != SESSION_ID_FLOW:  # a pasted session is the user's own; don't kill it
             with self._http_factory() as client:
                 oauth.revoke(client, org.login_url, session.access_token)
+        if session:
+            session.access_token = ""
         if forget_refresh_token:
             self._store.delete(org.id, cs.REFRESH_TOKEN)
         self._orgs.set_connection(org.id, STATUS_NOT_AUTHENTICATED)
@@ -214,5 +270,5 @@ class AuthService(QObject):
 
     def forget_org(self, org_id: int) -> None:
         """Remove all keychain entries for a deleted org."""
-        self._sessions.pop(org_id, None)
+        self._drop(org_id)
         cs.delete_all(self._store, org_id)

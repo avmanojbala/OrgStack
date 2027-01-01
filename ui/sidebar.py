@@ -23,7 +23,7 @@ _HINTS = {
 
 
 # Tiny captions under the rail icons (full names stay in the tooltips).
-_SHORT = {"environments": "Environ.", "connections": "Orgs", "tools": "Tools"}
+_SHORT = {"environments": "Environ.", "connections": "Orgs", "tools": "Tools", "chat": "Chat"}
 
 
 class SectionPanel(QWidget):
